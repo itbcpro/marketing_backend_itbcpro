@@ -18592,6 +18592,121 @@
         "title": "StoredChangeOut",
         "type": "object"
       },
+      "StripeCheckOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "code"
+        ],
+        "title": "StripeCheckOut",
+        "type": "object"
+      },
+      "StripeSettingsIn": {
+        "description": "Fields left out are unchanged. A secret of \"\" removes it.",
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "publishable_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishable Key"
+          },
+          "secret_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Key"
+          },
+          "webhook_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Secret"
+          }
+        },
+        "title": "StripeSettingsIn",
+        "type": "object"
+      },
+      "StripeSettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "publishable_key": {
+            "title": "Publishable Key",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "secret_key_set": {
+            "title": "Secret Key Set",
+            "type": "boolean"
+          },
+          "webhook_secret_set": {
+            "title": "Webhook Secret Set",
+            "type": "boolean"
+          },
+          "webhook_url": {
+            "title": "Webhook Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "ready",
+          "publishable_key",
+          "secret_key_set",
+          "webhook_secret_set",
+          "webhook_url",
+          "events"
+        ],
+        "title": "StripeSettingsOut",
+        "type": "object"
+      },
       "StudioAccountOut": {
         "properties": {
           "handle": {
@@ -21648,6 +21763,33 @@
         "title": "VoiceConfig",
         "type": "object"
       },
+      "WalletCheckoutIn": {
+        "properties": {
+          "amount_micros": {
+            "exclusiveMinimum": 0,
+            "title": "Amount Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_micros"
+        ],
+        "title": "WalletCheckoutIn",
+        "type": "object"
+      },
+      "WalletCheckoutOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "WalletCheckoutOut",
+        "type": "object"
+      },
       "WalletOut": {
         "properties": {
           "balance_micros": {
@@ -21691,6 +21833,163 @@
           "spent_today_micros"
         ],
         "title": "WalletOut",
+        "type": "object"
+      },
+      "WalletPaymentOut": {
+        "properties": {
+          "amount_micros": {
+            "title": "Amount Micros",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "amount_micros",
+          "currency",
+          "error",
+          "created_at"
+        ],
+        "title": "WalletPaymentOut",
+        "type": "object"
+      },
+      "WalletRuleIn": {
+        "properties": {
+          "auto_recharge": {
+            "title": "Auto Recharge",
+            "type": "boolean"
+          },
+          "low_balance_micros": {
+            "minimum": 0,
+            "title": "Low Balance Micros",
+            "type": "integer"
+          },
+          "recharge_amount_micros": {
+            "minimum": 0,
+            "title": "Recharge Amount Micros",
+            "type": "integer"
+          },
+          "recharge_below_micros": {
+            "minimum": 0,
+            "title": "Recharge Below Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "auto_recharge",
+          "recharge_below_micros",
+          "recharge_amount_micros",
+          "low_balance_micros"
+        ],
+        "title": "WalletRuleIn",
+        "type": "object"
+      },
+      "WalletSettingsOut": {
+        "properties": {
+          "auto_recharge": {
+            "title": "Auto Recharge",
+            "type": "boolean"
+          },
+          "balance_micros": {
+            "title": "Balance Micros",
+            "type": "integer"
+          },
+          "billing_mode": {
+            "title": "Billing Mode",
+            "type": "string"
+          },
+          "card_brand": {
+            "title": "Card Brand",
+            "type": "string"
+          },
+          "card_last4": {
+            "title": "Card Last4",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "low_balance_micros": {
+            "title": "Low Balance Micros",
+            "type": "integer"
+          },
+          "max_topup_micros": {
+            "title": "Max Topup Micros",
+            "type": "integer"
+          },
+          "min_topup_micros": {
+            "title": "Min Topup Micros",
+            "type": "integer"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/WalletPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "payments_ready": {
+            "title": "Payments Ready",
+            "type": "boolean"
+          },
+          "recharge_amount_micros": {
+            "title": "Recharge Amount Micros",
+            "type": "integer"
+          },
+          "recharge_below_micros": {
+            "title": "Recharge Below Micros",
+            "type": "integer"
+          },
+          "recharge_error": {
+            "title": "Recharge Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payments_ready",
+          "currency",
+          "balance_micros",
+          "billing_mode",
+          "low_balance_micros",
+          "card_brand",
+          "card_last4",
+          "auto_recharge",
+          "recharge_below_micros",
+          "recharge_amount_micros",
+          "recharge_error",
+          "min_topup_micros",
+          "max_topup_micros",
+          "payments"
+        ],
+        "title": "WalletSettingsOut",
         "type": "object"
       },
       "WebsiteCreateIn": {
@@ -27358,6 +27657,21 @@
           }
         },
         "summary": "Callback",
+        "tags": [
+          "crm-public"
+        ]
+      }
+    },
+    "/api/v1/crm-public/stripe/webhook": {
+      "post": {
+        "operationId": "crm_public_stripe_webhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Receive",
         "tags": [
           "crm-public"
         ]
@@ -38307,6 +38621,149 @@
         ]
       }
     },
+    "/api/v1/crm/wallet/card": {
+      "delete": {
+        "operationId": "crm_wallet_remove_card",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Remove Card",
+        "tags": [
+          "crm-billing"
+        ]
+      }
+    },
+    "/api/v1/crm/wallet/checkout": {
+      "post": {
+        "operationId": "crm_wallet_checkout",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletCheckoutOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Checkout",
+        "tags": [
+          "crm-billing"
+        ]
+      }
+    },
+    "/api/v1/crm/wallet/settings": {
+      "get": {
+        "operationId": "crm_wallet_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Get Settings",
+        "tags": [
+          "crm-billing"
+        ]
+      },
+      "put": {
+        "operationId": "crm_wallet_rule",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Put Rule",
+        "tags": [
+          "crm-billing"
+        ]
+      }
+    },
     "/api/v1/crm/webhooks": {
       "get": {
         "operationId": "crm_webhooks_list",
@@ -40541,6 +40998,95 @@
           }
         ],
         "summary": "Add Rate",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/stripe": {
+      "get": {
+        "operationId": "platform_stripe_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Get Stripe",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "platform_stripe_put",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StripeSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Put Stripe",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/stripe/check": {
+      "post": {
+        "operationId": "platform_stripe_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeCheckOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Check Stripe",
         "tags": [
           "platform"
         ]

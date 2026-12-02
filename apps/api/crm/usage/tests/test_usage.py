@@ -28,6 +28,12 @@ LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
+def _postpaid_unless_a_test_says_otherwise(settings):
+    """Most tests here are about rating; prepaid ones set the mode themselves."""
+    settings.CRM_DEFAULT_BILLING_MODE = "postpaid"
+
+
+@pytest.fixture(autouse=True)
 def _commit_hooks(monkeypatch):
     monkeypatch.setattr(transaction, "on_commit", lambda func, *a, **k: func())
 
@@ -341,6 +347,12 @@ def test_prepaid_organizations_cannot_send_without_funds(workspace, person, adap
     assert (
         send(workspace, person, body="again").reason == "insufficient_funds"
     )  # balance is now zero
+
+
+def test_organizations_are_prepaid_by_default(workspace, person, adapters, settings):
+    settings.CRM_DEFAULT_BILLING_MODE = "prepaid"
+    rate(price=10_000)
+    assert send(workspace, person).reason == "insufficient_funds"
 
 
 def test_postpaid_organizations_are_never_blocked_for_money(workspace, person, adapters):

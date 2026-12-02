@@ -39,6 +39,9 @@ from core.logging import get_logger
 from crm.activity.api import router as crm_activity_router
 from crm.activity.appointment_api import router as crm_appointments_router
 from crm.billing.api import router as crm_billing_router
+from crm.billing.api_platform import router as stripe_platform_router
+from crm.billing.api_public import router as stripe_public_router
+from crm.billing.api_wallet import router as crm_wallet_router
 from crm.campaigns.api import router as crm_campaigns_router
 from crm.common.team_api import router as crm_team_router
 from crm.consent.api import router as crm_consent_router
@@ -168,6 +171,7 @@ api.add_router("/workspaces", workspaces_router)
 api.add_router("/platform", platform_router)
 api.add_router("/platform", mailbox_platform_router)
 api.add_router("/platform", rates_platform_router)
+api.add_router("/platform", stripe_platform_router)
 api.add_router("/staff", staff_router)
 api.add_router("/audit", audit_router)
 api.add_router("/connections", connections_router)
@@ -196,6 +200,7 @@ api.add_router("/crm", crm_reports_router)
 api.add_router("/crm", crm_privacy_router)
 api.add_router("/crm", crm_plans_router)
 api.add_router("/crm", crm_billing_router)
+api.add_router("/crm", crm_wallet_router)
 api.add_router("/crm", crm_ops_router)
 api.add_router("/crm", crm_voice_router)
 api.add_router("/crm", crm_notifications_router)
@@ -203,6 +208,7 @@ api.add_router("/crm", crm_webhooks_router)
 api.add_router("/crm", crm_campaigns_router)
 api.add_router("/crm", crm_usage_router)
 api.add_router("/crm-public", crm_public_router)
+api.add_router("/crm-public", stripe_public_router)
 api.add_router("/crm-public", crm_webhooks_public_router)
 api.add_router("/crm-public", crm_mailboxes_public_router)
 api.add_router("/crm-public", crm_sms_public_router)

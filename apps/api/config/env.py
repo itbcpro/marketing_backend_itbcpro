@@ -113,6 +113,12 @@ class Settings(BaseSettings):
     crm_wallet_currency: str = Field(default="CAD", pattern=r"^[A-Z]{3}$")
     # Senders the tenant pays for itself (its own mailbox); their messages are never charged.
     crm_unbilled_account_providers: tuple[str, ...] = ("mailbox",)
+    # Every organization pays from a prepaid wallet unless the platform panel says otherwise.
+    crm_default_billing_mode: str = Field(default="prepaid", pattern=r"^(prepaid|postpaid)$")
+    crm_wallet_min_topup_micros: int = Field(default=10_000_000, ge=500_000)
+    crm_wallet_max_topup_micros: int = Field(default=10_000_000_000, ge=1_000_000)
+    crm_wallet_return_path: str = "/crm/wallet"
+    crm_wallet_product_name: str = "Messaging credit"
     crm_campaign_batch_size: int = Field(default=50, ge=1, le=1000)
     crm_campaign_batch_interval: int = Field(default=60, ge=10)
     crm_campaign_defer_seconds: int = Field(default=300, ge=10)

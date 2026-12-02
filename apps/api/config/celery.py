@@ -47,6 +47,7 @@ app.conf.beat_schedule = {
     "crm-workflows-wake": {"task": "crm.workflows.wake", "schedule": 30.0},
     "crm-privacy-retention": {"task": "crm.privacy.run_retention", "schedule": 86400.0},
     "crm-billing-invoices": {"task": "crm.billing.generate_invoices", "schedule": 86400.0},
+    "crm-billing-recharge": {"task": "crm.billing.recharge_wallets", "schedule": 60.0},
     "social-sync-all": {"task": "social.sync_all", "schedule": 21600.0},
     "social-inbox-cycle": {"task": "social.inbox_cycle_all", "schedule": 600.0},
     "social-dispatch-auto": {"task": "social.dispatch_auto", "schedule": 60.0},
