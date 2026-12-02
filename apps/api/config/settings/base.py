@@ -216,6 +216,7 @@ CRM_WALLET_CURRENCY = env.crm_wallet_currency
 CRM_UNBILLED_ACCOUNT_PROVIDERS = env.crm_unbilled_account_providers
 CRM_SMS_OPT_OUT_TEXT = env.crm_sms_opt_out_text
 CRM_MAILBOX_CAMPAIGN_PER_MINUTE = env.crm_mailbox_campaign_per_minute
+CRM_REPORT_DEALS_LIMIT = env.crm_report_deals_limit
 CRM_DEFAULT_BILLING_MODE = env.crm_default_billing_mode
 CRM_WALLET_MIN_TOPUP_MICROS = env.crm_wallet_min_topup_micros
 CRM_WALLET_MAX_TOPUP_MICROS = env.crm_wallet_max_topup_micros

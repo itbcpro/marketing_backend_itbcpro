@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from django.db.models import Avg, BigIntegerField, Count, ExpressionWrapper, F, QuerySet, Sum
+from django.db.models import Avg, BigIntegerField, Count, ExpressionWrapper, F, Min, QuerySet, Sum
 from django.db.models.expressions import Combinable
 from django.db.models.functions import Coalesce
 
@@ -131,3 +131,50 @@ def won_by_owner(
         str(r["assigned_to_id"]): {"count": r["count"], "value_micros": int(r["value"] or 0)}
         for r in rows
     }
+
+
+def open_by_owner(
+    workspace_id: uuid.UUID, pipeline_id: uuid.UUID | None = None
+) -> dict[str, dict[str, Any]]:
+    """Per owner: open deals, their value and when the oldest and newest were opened, split by
+    pipeline."""
+    rows = Opportunity.objects.for_workspace(workspace_id).filter(
+        status=OpportunityStatus.OPEN, assigned_to__isnull=False
+    )
+    if pipeline_id is not None:
+        rows = rows.filter(pipeline_id=pipeline_id)
+    grouped = rows.values("assigned_to_id", "pipeline_id", "pipeline__name").annotate(
+        count=Count("id"), value=Sum("value_micros"), oldest=Min("created_at")
+    )
+    out: dict[str, dict[str, Any]] = {}
+    for row in grouped:
+        owner = out.setdefault(
+            str(row["assigned_to_id"]), {"count": 0, "value_micros": 0, "pipelines": []}
+        )
+        owner["count"] += int(row["count"])
+        owner["value_micros"] += int(row["value"] or 0)
+        owner["pipelines"].append(
+            {
+                "pipeline_id": str(row["pipeline_id"]),
+                "name": row["pipeline__name"],
+                "count": int(row["count"]),
+                "value_micros": int(row["value"] or 0),
+                "oldest_opened_at": row["oldest"],
+            }
+        )
+    return out
+
+
+def lost_by_owner(workspace_id: uuid.UUID, since: datetime, until: datetime) -> dict[str, int]:
+    rows = (
+        Opportunity.objects.for_workspace(workspace_id)
+        .filter(
+            status=OpportunityStatus.LOST,
+            assigned_to__isnull=False,
+            closed_at__gte=since,
+            closed_at__lt=until,
+        )
+        .values("assigned_to_id")
+        .annotate(count=Count("id"))
+    )
+    return {str(r["assigned_to_id"]): int(r["count"]) for r in rows}

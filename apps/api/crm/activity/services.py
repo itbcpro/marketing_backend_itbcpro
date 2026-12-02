@@ -290,6 +290,10 @@ def delete_task(*, workspace_id: uuid.UUID, actor: Actor, task_id: uuid.UUID) ->
 
 
 tasks_completed_by_user = stats.tasks_completed_by_user
+actions_by_actor = stats.actions_by_actor
+last_action_by_actor = stats.last_action_by_actor
+last_activity_for_contacts = stats.last_activity_for_contacts
+LastAction = stats.LastAction
 
 
 def open_task_summary(

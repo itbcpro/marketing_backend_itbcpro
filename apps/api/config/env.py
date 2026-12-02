@@ -117,6 +117,8 @@ class Settings(BaseSettings):
     crm_sms_opt_out_text: str = "Reply STOP to opt out."
     # Campaigns from a personal mailbox go slowly: providers lock mailboxes that send in bursts.
     crm_mailbox_campaign_per_minute: int = Field(default=10, ge=1, le=60)
+    # Most deals one person's list in the team report shows.
+    crm_report_deals_limit: int = Field(default=500, ge=10, le=5000)
     # Every organization pays from a prepaid wallet unless the platform panel says otherwise.
     crm_default_billing_mode: str = Field(default="prepaid", pattern=r"^(prepaid|postpaid)$")
     crm_wallet_min_topup_micros: int = Field(default=10_000_000, ge=500_000)

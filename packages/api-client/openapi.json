@@ -20997,6 +20997,395 @@
         "title": "TaskPatch",
         "type": "object"
       },
+      "TeamDealOut": {
+        "properties": {
+          "contact_id": {
+            "format": "uuid",
+            "title": "Contact Id",
+            "type": "string"
+          },
+          "contact_name": {
+            "title": "Contact Name",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "days_in_stage": {
+            "title": "Days In Stage",
+            "type": "integer"
+          },
+          "days_open": {
+            "title": "Days Open",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_event": {
+            "title": "Last Event",
+            "type": "string"
+          },
+          "last_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Event At"
+          },
+          "last_event_by": {
+            "title": "Last Event By",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "pipeline": {
+            "title": "Pipeline",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "value_micros": {
+            "title": "Value Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contact_id",
+          "contact_name",
+          "pipeline",
+          "stage",
+          "status",
+          "value_micros",
+          "currency",
+          "opened_at",
+          "days_open",
+          "days_in_stage",
+          "stale",
+          "last_event",
+          "last_event_at",
+          "last_event_by"
+        ],
+        "title": "TeamDealOut",
+        "type": "object"
+      },
+      "TeamPersonOut": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "contacts_created": {
+            "title": "Contacts Created",
+            "type": "integer"
+          },
+          "deals_created": {
+            "title": "Deals Created",
+            "type": "integer"
+          },
+          "deals_lost": {
+            "title": "Deals Lost",
+            "type": "integer"
+          },
+          "deals_won": {
+            "title": "Deals Won",
+            "type": "integer"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "follow_ups": {
+            "title": "Follow Ups",
+            "type": "integer"
+          },
+          "last_action": {
+            "title": "Last Action",
+            "type": "string"
+          },
+          "last_action_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Action At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "meetings": {
+            "title": "Meetings",
+            "type": "integer"
+          },
+          "messages_sent": {
+            "title": "Messages Sent",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "oldest_open_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Open Days"
+          },
+          "open_deals": {
+            "title": "Open Deals",
+            "type": "integer"
+          },
+          "open_value_micros": {
+            "title": "Open Value Micros",
+            "type": "integer"
+          },
+          "pipelines": {
+            "items": {
+              "$ref": "#/components/schemas/TeamPipelineOut"
+            },
+            "title": "Pipelines",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sign_ins": {
+            "title": "Sign Ins",
+            "type": "integer"
+          },
+          "stage_moves": {
+            "title": "Stage Moves",
+            "type": "integer"
+          },
+          "stale_deals": {
+            "title": "Stale Deals",
+            "type": "integer"
+          },
+          "tasks_done": {
+            "title": "Tasks Done",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "won_value_micros": {
+            "title": "Won Value Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "role",
+          "sign_ins",
+          "last_sign_in_at",
+          "last_seen_at",
+          "deals_created",
+          "contacts_created",
+          "stage_moves",
+          "notes",
+          "tasks_done",
+          "calls",
+          "meetings",
+          "messages_sent",
+          "follow_ups",
+          "deals_won",
+          "won_value_micros",
+          "deals_lost",
+          "open_deals",
+          "open_value_micros",
+          "stale_deals",
+          "oldest_open_days",
+          "pipelines",
+          "last_action",
+          "last_action_at"
+        ],
+        "title": "TeamPersonOut",
+        "type": "object"
+      },
+      "TeamPipelineOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pipeline_id": {
+            "title": "Pipeline Id",
+            "type": "string"
+          },
+          "value_micros": {
+            "title": "Value Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pipeline_id",
+          "name",
+          "count",
+          "value_micros"
+        ],
+        "title": "TeamPipelineOut",
+        "type": "object"
+      },
+      "TeamReportOut": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/TeamPersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TeamTotalsOut"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "totals",
+          "people"
+        ],
+        "title": "TeamReportOut",
+        "type": "object"
+      },
+      "TeamTotalsOut": {
+        "properties": {
+          "contacts_created": {
+            "title": "Contacts Created",
+            "type": "integer"
+          },
+          "deals_created": {
+            "title": "Deals Created",
+            "type": "integer"
+          },
+          "deals_won": {
+            "title": "Deals Won",
+            "type": "integer"
+          },
+          "follow_ups": {
+            "title": "Follow Ups",
+            "type": "integer"
+          },
+          "messages_sent": {
+            "title": "Messages Sent",
+            "type": "integer"
+          },
+          "open_deals": {
+            "title": "Open Deals",
+            "type": "integer"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "integer"
+          },
+          "stale_deals": {
+            "title": "Stale Deals",
+            "type": "integer"
+          },
+          "won_value_micros": {
+            "title": "Won Value Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "people",
+          "signed_in",
+          "deals_created",
+          "contacts_created",
+          "follow_ups",
+          "messages_sent",
+          "deals_won",
+          "won_value_micros",
+          "open_deals",
+          "stale_deals"
+        ],
+        "title": "TeamTotalsOut",
+        "type": "object"
+      },
       "TemplateIn": {
         "properties": {
           "body": {
@@ -37363,6 +37752,168 @@
           }
         ],
         "summary": "Response Time",
+        "tags": [
+          "crm-reports"
+        ]
+      }
+    },
+    "/api/v1/crm/reports/team": {
+      "get": {
+        "description": "What each person did in the period, and the deals they hold now.",
+        "operationId": "crm_report_team",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pipeline_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pipeline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamReportOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Team Report",
+        "tags": [
+          "crm-reports"
+        ]
+      }
+    },
+    "/api/v1/crm/reports/team/{user_id}/deals": {
+      "get": {
+        "description": "One person's deals: how long each has been open and the latest thing that happened.",
+        "operationId": "crm_report_team_deals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pipeline_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamDealOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Team Deals",
         "tags": [
           "crm-reports"
         ]

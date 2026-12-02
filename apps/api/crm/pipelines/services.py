@@ -693,4 +693,41 @@ def contact_deal_count(workspace_id: uuid.UUID, contact_id: uuid.UUID) -> int:
 
 pipeline_report = stats.pipeline_report
 won_by_owner = stats.won_by_owner
+lost_by_owner = stats.lost_by_owner
+open_by_owner = stats.open_by_owner
 won_value_by_contact = stats.won_value_by_contact
+
+
+def stale_by_owner(workspace_id: uuid.UUID, pipeline_id: uuid.UUID | None = None) -> dict[str, int]:
+    """Open deals sitting past their stage's threshold, per owner."""
+    rows = stale_opportunities(workspace_id).filter(assigned_to__isnull=False)
+    if pipeline_id is not None:
+        rows = rows.filter(pipeline_id=pipeline_id)
+    counted = rows.order_by().values("assigned_to_id").annotate(count=Count("id"))
+    return {str(r["assigned_to_id"]): int(r["count"]) for r in counted}
+
+
+def deals_of_owner(
+    workspace_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    *,
+    pipeline_id: uuid.UUID | None = None,
+    status: str = OPEN,
+) -> tuple[list[Opportunity], set[uuid.UUID]]:
+    """One person's deals (oldest first) and which of them are stale."""
+    rows = (
+        Opportunity.objects.for_workspace(workspace_id)
+        .filter(assigned_to_id=owner_id)
+        .select_related("pipeline", "stage", "contact")
+        .order_by("created_at")
+    )
+    if status:
+        rows = rows.filter(status=status)
+    if pipeline_id is not None:
+        rows = rows.filter(pipeline_id=pipeline_id)
+    stale = set(
+        stale_opportunities(workspace_id)
+        .filter(assigned_to_id=owner_id)
+        .values_list("id", flat=True)
+    )
+    return list(rows[: settings.CRM_REPORT_DEALS_LIMIT]), stale
