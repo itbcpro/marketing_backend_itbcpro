@@ -11198,6 +11198,18 @@
       },
       "MailboxOut": {
         "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "can_sync": {
             "title": "Can Sync",
             "type": "boolean"
@@ -11304,7 +11316,8 @@
           "can_sync",
           "last_synced_at",
           "last_sent_at",
-          "host"
+          "host",
+          "account_id"
         ],
         "title": "MailboxOut",
         "type": "object"

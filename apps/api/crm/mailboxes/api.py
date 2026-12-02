@@ -38,6 +38,8 @@ class MailboxOut(Schema):
     last_synced_at: datetime | None
     last_sent_at: datetime | None
     host: str
+    # The sender a campaign names to go out from this mailbox (empty while disconnected).
+    account_id: uuid.UUID | None
 
 
 class MailboxProvidersOut(Schema):
@@ -101,6 +103,7 @@ def _out(membership: Membership, row: Mailbox) -> MailboxOut:
         last_synced_at=row.last_synced_at,
         last_sent_at=row.last_sent_at,
         host=str(row.config.get("host", "")),
+        account_id=row.account_id,
     )
 
 
