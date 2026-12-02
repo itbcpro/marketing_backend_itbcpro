@@ -116,3 +116,29 @@ class PlatformOAuthSettings(BaseModel):
     microsoft_client_secret_wrapped_key = models.BinaryField(default=b"")
     microsoft_client_secret_wrapped_key_nonce = models.BinaryField(default=b"")
     microsoft_client_secret_key_version = models.CharField(max_length=20, blank=True, default="")
+
+
+class MailgunRegion(models.TextChoices):
+    US = "us"
+    EU = "eu"
+
+
+class PlatformMailgunSettings(BaseModel):
+    """The platform's own Mailgun account: the sender used when a workspace has no mailbox.
+
+    One row, edited in the platform panel. The API key is sealed by the vault and never returned.
+    """
+
+    enabled = models.BooleanField(default=False)
+    region = models.CharField(max_length=2, choices=MailgunRegion.choices, default=MailgunRegion.US)
+    domain = models.CharField(max_length=253, blank=True, default="")
+    from_email = models.CharField(max_length=254, blank=True, default="")
+    from_name = models.CharField(max_length=100, blank=True, default="")
+    api_key_ciphertext = models.BinaryField(default=b"")
+    api_key_nonce = models.BinaryField(default=b"")
+    api_key_wrapped_key = models.BinaryField(default=b"")
+    api_key_wrapped_key_nonce = models.BinaryField(default=b"")
+    api_key_key_version = models.CharField(max_length=20, blank=True, default="")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )

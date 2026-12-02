@@ -11302,6 +11302,153 @@
         "title": "MailboxTestOut",
         "type": "object"
       },
+      "MailgunIn": {
+        "description": "Fields left out are unchanged. An API key of \"\" removes it; it is never returned.",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Email"
+          },
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Name"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "title": "MailgunIn",
+        "type": "object"
+      },
+      "MailgunOut": {
+        "properties": {
+          "api_key_set": {
+            "title": "Api Key Set",
+            "type": "boolean"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "from_email": {
+            "title": "From Email",
+            "type": "string"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "ready",
+          "region",
+          "domain",
+          "from_email",
+          "from_name",
+          "api_key_set"
+        ],
+        "title": "MailgunOut",
+        "type": "object"
+      },
+      "MailgunTestIn": {
+        "properties": {
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "MailgunTestIn",
+        "type": "object"
+      },
+      "MailgunTestOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "code"
+        ],
+        "title": "MailgunTestOut",
+        "type": "object"
+      },
       "MappingIn": {
         "properties": {
           "mapping": {
@@ -40100,6 +40247,106 @@
           }
         ],
         "summary": "Save Settings",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/mailgun": {
+      "get": {
+        "operationId": "platform_mailgun",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailgunOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Get Mailgun",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "platform_mailgun_save",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailgunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailgunOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Save Mailgun",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/mailgun/test": {
+      "post": {
+        "description": "Send one short message through Mailgun with the saved settings.",
+        "operationId": "platform_mailgun_test",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailgunTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailgunTestOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Test Mailgun",
         "tags": [
           "platform"
         ]

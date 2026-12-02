@@ -7,7 +7,7 @@ class CrmSendingConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from crm.channels.email_smtp import SmtpEmailAdapter
+        from crm.channels.default_email import default_email_adapter
         from crm.channels.instagram_dm import InstagramAdapter
         from crm.channels.mailbox import MailboxAdapter
         from crm.channels.meta_channels import MetaMessengerAdapter, MetaWhatsAppAdapter
@@ -16,7 +16,7 @@ class CrmSendingConfig(AppConfig):
         from crm.consent.models import Channel
         from crm.sending import registry
 
-        registry.register(Channel.EMAIL, SmtpEmailAdapter)
+        registry.register(Channel.EMAIL, default_email_adapter)
         registry.register_account_adapter("mailbox", MailboxAdapter)
         registry.register(Channel.SMS, TwilioSmsAdapter)
         registry.register(Channel.WHATSAPP, MetaWhatsAppAdapter)

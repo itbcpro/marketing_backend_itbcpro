@@ -32,11 +32,11 @@ def adapters():
     for channel, fake in fakes.items():
         registry.register(channel, lambda fake=fake: fake)
     yield fakes
-    from crm.channels.email_smtp import SmtpEmailAdapter
+    from crm.channels.default_email import default_email_adapter
 
     for channel in CHANNELS:
         registry.unregister(channel)
-    registry.register("email", SmtpEmailAdapter)
+    registry.register("email", default_email_adapter)
 
 
 @pytest.fixture

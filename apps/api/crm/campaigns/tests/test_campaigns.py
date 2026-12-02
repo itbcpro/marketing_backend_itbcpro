@@ -29,9 +29,9 @@ def mail():
     fake = FakeAdapter("email")
     registry.register("email", lambda: fake)
     yield fake
-    from crm.channels.email_smtp import SmtpEmailAdapter
+    from crm.channels.default_email import default_email_adapter
 
-    registry.register("email", SmtpEmailAdapter)
+    registry.register("email", default_email_adapter)
 
 
 @pytest.fixture
