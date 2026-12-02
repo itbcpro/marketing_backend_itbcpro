@@ -1,6 +1,9 @@
 """Mailgun set up in the platform panel becomes the sender for mail that has no mailbox of its own."""
 
+import hashlib
+import hmac
 import json
+import time
 
 import httpx
 import pytest
@@ -14,13 +17,16 @@ from crm.channels.default_email import default_email_adapter
 from crm.channels.email_smtp import SmtpEmailAdapter
 from crm.channels.mailgun import MailgunAdapter
 from crm.consent import services as consent
+from crm.consent.models import ConsentState
 from crm.contacts import services as contacts
 from crm.inbox.models import Message
 from crm.mailboxes import http, mailgun
 from crm.mailboxes.models import PlatformMailgunSettings
 from crm.sending import gateway, registry
+from crm.sending.suppression import is_suppressed
 from identity.models import User
 from workspaces.models import Role
+from workspaces.services import create_workspace
 
 pytestmark = pytest.mark.django_db
 URL = "/api/v1/platform/mailgun"
@@ -86,7 +92,11 @@ def test_saving_keeps_the_key_sealed_and_never_returns_it(admin):
         **{k: v for k, v in FULL.items() if k != "api_key"},
         "ready": True,
         "api_key_set": True,
+        "webhook_key_set": False,
+        "webhook_url": body["webhook_url"],
+        "webhook_events": ["permanent_fail", "complained"],
     }
+    assert body["webhook_url"].endswith("/api/v1/crm-public/mailgun/events")
     assert KEY not in response.content.decode() and KEY not in admin.get(URL).content.decode()
     with connection.cursor() as cursor:
         cursor.execute("SELECT api_key_ciphertext FROM crm_mailboxes_platformmailgunsettings")
@@ -160,8 +170,10 @@ def test_mail_without_a_mailbox_goes_out_through_mailgun(admin, workspace, fake)
     assert str(call.url) == "https://api.mailgun.net/v3/mg.example.test/messages.mime"
     assert call.headers["Authorization"].startswith("Basic ")
     raw = call.content.decode("utf-8", "replace")
-    assert "Example CRM <postmaster@mg.example.test>" in raw and "bob@example.com" in raw
-    assert "Hello Bob" in raw
+    # The workspace's own name is shown, not the platform's; Mailgun gets the workspace back.
+    assert "Acme Marketing <postmaster@mg.example.test>" in raw and "bob@example.com" in raw
+    assert "Hello Bob" in raw and str(workspace.pk) in raw
+    assert "Reply-To" not in raw
 
 
 def test_the_eu_region_uses_mailguns_eu_host(admin, fake):
@@ -213,3 +225,118 @@ def test_only_a_platform_administrator_may_use_it(workspace, owner):
             == 404
         )
     assert not PlatformMailgunSettings.objects.exists()
+
+
+def _send_to_bob(workspace):
+    person = contacts.create_contact(
+        workspace_id=workspace.pk, actor=Actor.system("t"), data={"email": "bob@example.com"}
+    )
+    outcome = gateway.send(
+        workspace_id=workspace.pk,
+        actor=Actor.system("t"),
+        contact_id=person.pk,
+        channel="email",
+        body="Hello Bob",
+        subject="Hi",
+        purpose="transactional",
+    )
+    return Message.objects.get(pk=outcome.message.pk), person
+
+
+def test_the_workspace_chooses_its_sender_name_and_reply_to(admin, workspace, owner, fake):
+    put(admin, **FULL)
+    client = Client()
+    client.force_login(owner)
+    headers = {"HTTP_X_WORKSPACE_ID": str(workspace.pk)}
+    body = {"from_name": "Acme Sales", "reply_to_email": "Sales@Acme.test"}
+    saved = client.put("/api/v1/crm/email/sender", json.dumps(body), content_type=JSON, **headers)
+    assert saved.json() == {
+        "from_name": "Acme Sales",
+        "reply_to_email": "sales@acme.test",
+        "default_name": "",
+    }
+    _send_to_bob(workspace)
+    raw = fake.calls[0].content.decode("utf-8", "replace")
+    assert "Acme Sales <postmaster@mg.example.test>" in raw
+    assert "Reply-To: sales@acme.test" in raw
+    bad = client.put(
+        "/api/v1/crm/email/sender",
+        json.dumps({"reply_to_email": "nope"}),
+        content_type=JSON,
+        **headers,
+    )
+    assert bad.status_code == 422
+    viewer = Client()
+    viewer.force_login(make_user("v@example.com", workspace, Role.VIEWER))
+    refused = viewer.put("/api/v1/crm/email/sender", json.dumps(body), content_type=JSON, **headers)
+    assert refused.status_code == 403
+
+
+def test_the_sender_of_one_workspace_never_shows_in_another(admin, workspace, owner):
+    client = Client()
+    client.force_login(owner)
+    body = {"from_name": "Acme Sales", "reply_to_email": "sales@acme.test"}
+    client.put(
+        "/api/v1/crm/email/sender",
+        json.dumps(body),
+        content_type=JSON,
+        HTTP_X_WORKSPACE_ID=str(workspace.pk),
+    )
+    other = create_workspace(name="Other Co", owner=owner)
+    seen = client.get("/api/v1/crm/email/sender", HTTP_X_WORKSPACE_ID=str(other.pk)).json()
+    assert seen == {"from_name": "", "reply_to_email": "", "default_name": "Other Co"}
+
+
+WEBHOOK_KEY = "mg-webhook-key-123"
+EVENTS = "/api/v1/crm-public/mailgun/events"
+
+
+def _event(kind, message, workspace_id, *, severity="permanent", key=WEBHOOK_KEY, stamp=None):
+    stamp = str(stamp or int(time.time()))
+    token = "tok-1"
+    signature = hmac.new(key.encode(), f"{stamp}{token}".encode(), hashlib.sha256).hexdigest()
+    return {
+        "signature": {"timestamp": stamp, "token": token, "signature": signature},
+        "event-data": {
+            "event": kind,
+            "severity": severity,
+            "message": {"headers": {"message-id": message.provider_message_id.strip("<>")}},
+            "user-variables": {"workspace_id": str(workspace_id)},
+        },
+    }
+
+
+def _post_event(payload):
+    return Client().post(EVENTS, json.dumps(payload), content_type=JSON)
+
+
+def test_a_permanent_failure_suppresses_the_address(admin, workspace, fake):
+    put(admin, **FULL, webhook_key=WEBHOOK_KEY)
+    message, _ = _send_to_bob(workspace)
+    temporary = _event("failed", message, workspace.pk, severity="temporary")
+    assert _post_event(temporary).status_code == 200
+    assert not is_suppressed(workspace.pk, "email", "bob@example.com")
+    assert _post_event(_event("failed", message, workspace.pk)).status_code == 200
+    assert is_suppressed(workspace.pk, "email", "bob@example.com")
+    message.refresh_from_db()
+    assert message.status == "failed" and message.error_code == "bounced"
+
+
+def test_a_complaint_stops_marketing_and_suppresses(admin, workspace, fake):
+    put(admin, **FULL, webhook_key=WEBHOOK_KEY)
+    message, person = _send_to_bob(workspace)
+    assert _post_event(_event("complained", message, workspace.pk)).status_code == 200
+    assert is_suppressed(workspace.pk, "email", "bob@example.com")
+    state = ConsentState.objects.get(contact_id=person.pk, channel="email", purpose="marketing")
+    assert state.status == "opted_out"
+
+
+def test_forged_old_or_misdirected_events_change_nothing(admin, workspace, owner, fake):
+    put(admin, **FULL, webhook_key=WEBHOOK_KEY)
+    message, _ = _send_to_bob(workspace)
+    assert _post_event(_event("failed", message, workspace.pk, key="wrong")).status_code == 403
+    assert _post_event(_event("failed", message, workspace.pk, stamp=1)).status_code == 403
+    other = create_workspace(name="Other Co", owner=owner)
+    assert _post_event(_event("failed", message, other.pk)).status_code == 200
+    assert not is_suppressed(workspace.pk, "email", "bob@example.com")
+    assert not is_suppressed(other.pk, "email", "bob@example.com")

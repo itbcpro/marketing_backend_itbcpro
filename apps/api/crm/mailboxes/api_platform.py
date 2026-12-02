@@ -9,6 +9,7 @@ from __future__ import annotations
 from email.message import EmailMessage
 from email.utils import formataddr
 
+from django.conf import settings
 from django.http import HttpRequest
 from ninja import Router, Schema
 
@@ -19,6 +20,9 @@ from identity.authentication import EnrolledSessionAuth
 from identity.models import User
 
 router = Router(tags=["platform"], auth=EnrolledSessionAuth())
+MAILGUN_EVENTS_PATH = "/api/v1/crm-public/mailgun/events"
+# The Mailgun webhook types to point at that address ("Permanent Failure" and "Spam Complaint").
+MAILGUN_EVENTS = ("permanent_fail", "complained")
 # The wording of the test message lives here because only a platform administrator ever sees it.
 TEST_SUBJECT = "Mailgun test from the platform panel"
 TEST_BODY = "This message confirms that the platform can send email through Mailgun."
@@ -105,6 +109,9 @@ class MailgunOut(Schema):
     from_email: str
     from_name: str
     api_key_set: bool
+    webhook_key_set: bool
+    webhook_url: str
+    webhook_events: list[str]
 
 
 class MailgunIn(Schema):
@@ -116,6 +123,7 @@ class MailgunIn(Schema):
     from_email: str | None = None
     from_name: str | None = None
     api_key: str | None = None
+    webhook_key: str | None = None
 
 
 class MailgunTestIn(Schema):
@@ -137,6 +145,9 @@ def _mailgun_out() -> MailgunOut:
         from_email=config.from_email,
         from_name=config.from_name,
         api_key_set=mailgun.key_is_set(),
+        webhook_key_set=bool(mailgun.webhook_key()),
+        webhook_url=f"{settings.PUBLIC_BASE_URL.rstrip('/')}{MAILGUN_EVENTS_PATH}",
+        webhook_events=list(MAILGUN_EVENTS),
     )
 
 

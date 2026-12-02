@@ -12,7 +12,7 @@ from conftest import make_user
 from core.errors import ValidationFailedError
 from crm.consent import services
 from crm.consent.keywords import KeywordAction, classify
-from crm.consent.models import ConsentEvent, ConsentState
+from crm.consent.models import Channel, ConsentEvent, ConsentState, Purpose
 from crm.contacts import services as contacts
 from workspaces.models import Role
 from workspaces.services import create_workspace
@@ -316,3 +316,23 @@ def test_api_settings_and_cross_tenant(workspace, owner):
     body = {"channel": "email", "purpose": "marketing", "status": "opted_in"}
     assert api_call(admin, "post", f"/contacts/{c.pk}/consent", other, body).status_code == 404
     assert api_call(admin, "get", f"/contacts/{uuid.uuid4()}/consent", workspace).status_code == 404
+
+
+def test_do_not_disturb_opts_out_of_everything_and_blocks_sending(workspace, owner):
+    person = contacts.create_contact(
+        workspace_id=workspace.pk, actor=Actor.system("t"), data={"email": "d@example.com"}
+    )
+    client = Client()
+    client.force_login(owner)
+    url = f"/api/v1/crm/contacts/{person.pk}/consent/dnd"
+    assert client.post(url, HTTP_X_WORKSPACE_ID=str(workspace.pk)).status_code == 204
+    states = ConsentState.objects.filter(contact_id=person.pk)
+    assert states.count() == len(Channel.values) * len(Purpose.values)
+    assert {s.status for s in states} == {"opted_out"}
+    for purpose in Purpose.values:
+        verdict = services.decide(
+            workspace_id=workspace.pk, contact_id=person.pk, channel="email", purpose=purpose
+        )
+        assert verdict.allowed is False
+    other = create_workspace(name="Other Co", owner=owner)
+    assert client.post(url, HTTP_X_WORKSPACE_ID=str(other.pk)).status_code == 404

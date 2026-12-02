@@ -112,6 +112,23 @@ def record(request: HttpRequest, contact_id: uuid.UUID, payload: ConsentIn) -> S
     return Status(201, EventOut.model_validate(entry, from_attributes=True))
 
 
+@router.post(
+    "/contacts/{contact_id}/consent/dnd",
+    response={204: None},
+    operation_id="crm_consent_do_not_disturb",
+)
+def do_not_disturb(request: HttpRequest, contact_id: uuid.UUID) -> Status[None]:
+    """Do not disturb: opt the contact out of every channel and purpose at once."""
+    membership = resolve_workspace(request, Permission.CRM_EDIT)
+    contacts.get_visible_contact(membership, contact_id)
+    services.do_not_disturb(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        contact_id=contact_id,
+    )
+    return Status(204, None)
+
+
 @router.get(
     "/contacts/{contact_id}/consent/check", response=CheckOut, operation_id="crm_consent_check"
 )

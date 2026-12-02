@@ -5777,6 +5777,45 @@
         "title": "DraftPlace",
         "type": "object"
       },
+      "EmailSenderIn": {
+        "properties": {
+          "from_name": {
+            "default": "",
+            "title": "From Name",
+            "type": "string"
+          },
+          "reply_to_email": {
+            "default": "",
+            "title": "Reply To Email",
+            "type": "string"
+          }
+        },
+        "title": "EmailSenderIn",
+        "type": "object"
+      },
+      "EmailSenderOut": {
+        "properties": {
+          "default_name": {
+            "title": "Default Name",
+            "type": "string"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "reply_to_email": {
+            "title": "Reply To Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_name",
+          "reply_to_email",
+          "default_name"
+        ],
+        "title": "EmailSenderOut",
+        "type": "object"
+      },
       "EmbeddedSignupIn": {
         "properties": {
           "code": {
@@ -11370,6 +11409,17 @@
               }
             ],
             "title": "Region"
+          },
+          "webhook_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Key"
           }
         },
         "title": "MailgunIn",
@@ -11404,6 +11454,21 @@
           "region": {
             "title": "Region",
             "type": "string"
+          },
+          "webhook_events": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Webhook Events",
+            "type": "array"
+          },
+          "webhook_key_set": {
+            "title": "Webhook Key Set",
+            "type": "boolean"
+          },
+          "webhook_url": {
+            "title": "Webhook Url",
+            "type": "string"
           }
         },
         "required": [
@@ -11413,7 +11478,10 @@
           "domain",
           "from_email",
           "from_name",
-          "api_key_set"
+          "api_key_set",
+          "webhook_key_set",
+          "webhook_url",
+          "webhook_events"
         ],
         "title": "MailgunOut",
         "type": "object"
@@ -27550,6 +27618,22 @@
         ]
       }
     },
+    "/api/v1/crm-public/mailgun/events": {
+      "post": {
+        "description": "Mailgun's bounce and complaint notices for mail sent through the platform account.",
+        "operationId": "crm_public_mailgun_events",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Mailgun Event",
+        "tags": [
+          "crm-public"
+        ]
+      }
+    },
     "/api/v1/crm-public/meta/{public_id}": {
       "get": {
         "operationId": "crm_public_meta_verify",
@@ -29956,6 +30040,44 @@
         ]
       }
     },
+    "/api/v1/crm/contacts/{contact_id}/consent/dnd": {
+      "post": {
+        "description": "Do not disturb: opt the contact out of every channel and purpose at once.",
+        "operationId": "crm_consent_do_not_disturb",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Do Not Disturb",
+        "tags": [
+          "crm-consent"
+        ]
+      }
+    },
     "/api/v1/crm/contacts/{contact_id}/consent/export": {
       "get": {
         "operationId": "crm_consent_export",
@@ -31221,6 +31343,81 @@
           }
         ],
         "summary": "Test Mailbox",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      }
+    },
+    "/api/v1/crm/email/sender": {
+      "get": {
+        "description": "How mail sent through the platform looks: the name and the reply-to address.",
+        "operationId": "crm_email_sender_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSenderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Get Sender",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      },
+      "put": {
+        "operationId": "crm_email_sender_put",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailSenderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSenderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Put Sender",
         "tags": [
           "crm-mailboxes"
         ]

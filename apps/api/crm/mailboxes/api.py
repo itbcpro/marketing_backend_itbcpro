@@ -10,7 +10,7 @@ from ninja import Router, Schema, Status
 
 from audit.actors import Actor
 from core.errors import PermissionDeniedError, ValidationFailedError
-from crm.mailboxes import oauth, services, smtp
+from crm.mailboxes import oauth, sender, services, smtp
 from crm.mailboxes.models import Mailbox, MailboxStatus, Provider
 from crm.mailboxes.sealing import open_credentials
 from identity.authentication import api_auth
@@ -239,3 +239,42 @@ def test_mailbox(request: HttpRequest, mailbox_id: uuid.UUID) -> MailboxTestOut:
     row.status, row.last_error = MailboxStatus.CONNECTED, ""
     row.save(update_fields=["status", "last_error", "updated_at"])
     return MailboxTestOut(ok=True, code="")
+
+
+class EmailSenderOut(Schema):
+    from_name: str
+    reply_to_email: str
+    default_name: str
+
+
+class EmailSenderIn(Schema):
+    from_name: str = ""
+    reply_to_email: str = ""
+
+
+def _sender_out(workspace_id: uuid.UUID) -> EmailSenderOut:
+    who = sender.identity(workspace_id)
+    return EmailSenderOut(
+        from_name=who.custom_name,
+        reply_to_email=who.reply_to,
+        default_name=who.from_name if not who.custom_name else "",
+    )
+
+
+@router.get("/email/sender", response=EmailSenderOut, operation_id="crm_email_sender_get")
+def get_sender(request: HttpRequest) -> EmailSenderOut:
+    """How mail sent through the platform looks: the name and the reply-to address."""
+    membership = resolve_workspace(request, Permission.CRM_SEND)
+    return _sender_out(membership.workspace_id)
+
+
+@router.put("/email/sender", response=EmailSenderOut, operation_id="crm_email_sender_put")
+def put_sender(request: HttpRequest, payload: EmailSenderIn) -> EmailSenderOut:
+    membership = resolve_workspace(request, Permission.CRM_MANAGE_CHANNELS)
+    sender.save(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        from_name=payload.from_name,
+        reply_to=payload.reply_to_email,
+    )
+    return _sender_out(membership.workspace_id)

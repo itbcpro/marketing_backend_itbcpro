@@ -139,6 +139,26 @@ class PlatformMailgunSettings(BaseModel):
     api_key_wrapped_key = models.BinaryField(default=b"")
     api_key_wrapped_key_nonce = models.BinaryField(default=b"")
     api_key_key_version = models.CharField(max_length=20, blank=True, default="")
+    # The HTTP webhook signing key Mailgun signs bounce and complaint events with.
+    webhook_key_ciphertext = models.BinaryField(default=b"")
+    webhook_key_nonce = models.BinaryField(default=b"")
+    webhook_key_wrapped_key = models.BinaryField(default=b"")
+    webhook_key_wrapped_key_nonce = models.BinaryField(default=b"")
+    webhook_key_key_version = models.CharField(max_length=20, blank=True, default="")
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+
+
+class WorkspaceSender(TenantModel):
+    """How the workspace's mail looks when it leaves through the platform's Mailgun account:
+    the name people see and where their replies go. Empty means the workspace name / no
+    Reply-To."""
+
+    from_name = models.CharField(max_length=100, blank=True, default="")
+    reply_to_email = models.CharField(max_length=254, blank=True, default="")
+
+    objects = TenantManager["WorkspaceSender"]()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace"], name="uniq_workspace_sender")]

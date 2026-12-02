@@ -144,6 +144,27 @@ def record(
     return entry
 
 
+def do_not_disturb(*, workspace_id: uuid.UUID, actor: Actor, contact_id: uuid.UUID) -> int:
+    """Stop every message to this contact: an opt-out on every channel, for every purpose.
+
+    Sending again later needs a fresh opt-in per channel, recorded with its own evidence.
+    """
+    with transaction.atomic():
+        for channel in Channel.values:
+            for purpose in Purpose.values:
+                record(
+                    workspace_id=workspace_id,
+                    actor=actor,
+                    contact_id=contact_id,
+                    channel=channel,
+                    purpose=purpose,
+                    status=Status.OPTED_OUT,
+                    source=Source.MANUAL,
+                    evidence={"do_not_disturb": True},
+                )
+    return len(Channel.values) * len(Purpose.values)
+
+
 def states_of(workspace_id: uuid.UUID, contact_id: uuid.UUID) -> list[ConsentState]:
     return list(
         ConsentState.objects.for_workspace(workspace_id)

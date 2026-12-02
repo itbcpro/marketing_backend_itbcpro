@@ -59,39 +59,53 @@ class MailgunError(Exception):
         self.retryable = retryable
 
 
-def _aad(row: PlatformMailgunSettings) -> bytes:
-    return f"crm.mailbox.mailgun:{row.pk}:api_key".encode()
+def _aad(row: PlatformMailgunSettings, field: str = "api_key") -> bytes:
+    return f"crm.mailbox.mailgun:{row.pk}:{field}".encode()
 
 
 def _row() -> PlatformMailgunSettings | None:
     return PlatformMailgunSettings.objects.order_by("created_at").first()
 
 
-def _open_key(row: PlatformMailgunSettings) -> str:
-    if not bytes(row.api_key_ciphertext):
+def _open_field(row: PlatformMailgunSettings, field: str) -> str:
+    if not bytes(getattr(row, f"{field}_ciphertext")):
         return ""
     sealed = vault.SealedSecret(
-        ciphertext=bytes(row.api_key_ciphertext),
-        nonce=bytes(row.api_key_nonce),
-        wrapped_key=bytes(row.api_key_wrapped_key),
-        wrapped_key_nonce=bytes(row.api_key_wrapped_key_nonce),
-        key_version=row.api_key_key_version,
+        ciphertext=bytes(getattr(row, f"{field}_ciphertext")),
+        nonce=bytes(getattr(row, f"{field}_nonce")),
+        wrapped_key=bytes(getattr(row, f"{field}_wrapped_key")),
+        wrapped_key_nonce=bytes(getattr(row, f"{field}_wrapped_key_nonce")),
+        key_version=getattr(row, f"{field}_key_version"),
     )
-    return vault.open_secret(sealed, aad=_aad(row)).decode()
+    return vault.open_secret(sealed, aad=_aad(row, field)).decode()
+
+
+def _seal_field(row: PlatformMailgunSettings, field: str, value: str) -> None:
+    if not value:
+        for part in ("ciphertext", "nonce", "wrapped_key", "wrapped_key_nonce"):
+            setattr(row, f"{field}_{part}", b"")
+        setattr(row, f"{field}_key_version", "")
+        return
+    sealed = vault.seal(value.encode(), aad=_aad(row, field))
+    setattr(row, f"{field}_ciphertext", sealed.ciphertext)
+    setattr(row, f"{field}_nonce", sealed.nonce)
+    setattr(row, f"{field}_wrapped_key", sealed.wrapped_key)
+    setattr(row, f"{field}_wrapped_key_nonce", sealed.wrapped_key_nonce)
+    setattr(row, f"{field}_key_version", sealed.key_version)
+
+
+def _open_key(row: PlatformMailgunSettings) -> str:
+    return _open_field(row, "api_key")
 
 
 def _seal_key(row: PlatformMailgunSettings, value: str) -> None:
-    if not value:
-        row.api_key_ciphertext = row.api_key_nonce = b""
-        row.api_key_wrapped_key = row.api_key_wrapped_key_nonce = b""
-        row.api_key_key_version = ""
-        return
-    sealed = vault.seal(value.encode(), aad=_aad(row))
-    row.api_key_ciphertext = sealed.ciphertext
-    row.api_key_nonce = sealed.nonce
-    row.api_key_wrapped_key = sealed.wrapped_key
-    row.api_key_wrapped_key_nonce = sealed.wrapped_key_nonce
-    row.api_key_key_version = sealed.key_version
+    _seal_field(row, "api_key", value)
+
+
+def webhook_key() -> str:
+    """The key Mailgun signs its event webhooks with ("" when not saved)."""
+    row = _row()
+    return _open_field(row, "webhook_key") if row else ""
 
 
 def current() -> MailgunConfig:
@@ -160,8 +174,11 @@ def _clean(changes: dict[str, Any], domain_now: str) -> dict[str, Any]:
 
 def save(*, admin_id: uuid.UUID, changes: dict[str, Any]) -> None:
     """Apply the fields given. An API key of None is kept; "" removes it."""
-    if changes.get("api_key") is not None and len(str(changes["api_key"])) > KEY_LIMIT:
-        raise ValidationFailedError("invalid mailgun settings", errors={"api_key": "invalid_value"})
+    for secret in ("api_key", "webhook_key"):
+        if changes.get(secret) is not None and len(str(changes[secret])) > KEY_LIMIT:
+            raise ValidationFailedError(
+                "invalid mailgun settings", errors={secret: "invalid_value"}
+            )
     with transaction.atomic():
         row = PlatformMailgunSettings.objects.select_for_update().order_by("created_at").first()
         row = row or PlatformMailgunSettings()
@@ -172,6 +189,9 @@ def save(*, admin_id: uuid.UUID, changes: dict[str, Any]) -> None:
         if changes.get("api_key") is not None:
             _seal_key(row, str(changes["api_key"]).strip())
             touched.append("api_key")
+        if changes.get("webhook_key") is not None:
+            _seal_field(row, "webhook_key", str(changes["webhook_key"]).strip())
+            touched.append("webhook_key")
         row.updated_by_id = admin_id
         row.save()
         record_event(

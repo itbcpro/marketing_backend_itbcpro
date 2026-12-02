@@ -9,7 +9,12 @@ from crm.sending.ports import OutboundRequest
 
 
 def build(
-    request: OutboundRequest, *, from_email: str, domain: str
+    request: OutboundRequest,
+    *,
+    from_email: str,
+    domain: str,
+    reply_to: str = "",
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[EmailMultiAlternatives, str]:
     """The message and its Message-ID.
 
@@ -17,7 +22,7 @@ def build(
     can drop the duplicate.
     """
     message_id = make_msgid(idstring=request.message_id.hex, domain=domain)
-    headers = {"Message-ID": message_id}
+    headers = {"Message-ID": message_id, **(extra_headers or {})}
     if request.in_reply_to:
         headers["In-Reply-To"] = request.in_reply_to
         headers["References"] = request.in_reply_to
@@ -30,6 +35,7 @@ def build(
         body=request.body,
         from_email=from_email,
         to=[request.to],
+        reply_to=[reply_to] if reply_to else None,
         headers=headers,
     )
     if request.html:
