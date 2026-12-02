@@ -23,6 +23,8 @@ class SimulatedTwilio:
         self.failures.append((http_status, code))
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":  # the account check made when credentials are saved
+            return httpx.Response(200, json={"sid": "AC", "status": "active"})
         if self.failures:
             status, code = self.failures.pop(0)
             return httpx.Response(status, json={"code": code, "message": "simulated failure"})

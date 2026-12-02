@@ -71,6 +71,17 @@ class TwilioClient:
             data["StatusCallback"] = status_callback
         return self._post("Calls", data, idempotency_key)
 
+    def check(self) -> str:
+        """Prove the account id and token work. Returns "" when they do, else a problem code."""
+        try:
+            response = self._client.get(f"/2010-04-01/Accounts/{self._sid}.json")
+        except httpx.TimeoutException, httpx.TransportError:
+            return "twilio_unreachable"
+        if response.is_success:
+            return ""
+        refused = {httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN, httpx.codes.NOT_FOUND}
+        return "twilio_rejected" if response.status_code in refused else "twilio_unreachable"
+
     def _post(self, resource: str, data: dict[str, str | list[str]], key: str) -> Sent:
         try:
             response = self._client.post(

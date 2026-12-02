@@ -45,6 +45,11 @@ def connect(
     sid = account_sid.strip()
     if provider not in SmsProvider.values or not sid or len(sid) > SID_LIMIT or not auth_token:
         raise ValidationFailedError("invalid_credentials")
+    transport = transport_factory() if transport_factory else None
+    problem = TwilioClient(sid, auth_token, transport=transport).check()
+    if problem:
+        # Nothing is saved: the account id or token is wrong, or Twilio could not be reached.
+        raise ValidationFailedError("twilio check failed", errors={"auth_token": problem})
     row = SmsCredential.objects.for_workspace(workspace_id).filter(provider=provider).first()
     if row is None:
         row = SmsCredential(
