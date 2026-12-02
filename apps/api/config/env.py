@@ -117,7 +117,7 @@ class Settings(BaseSettings):
     crm_default_billing_mode: str = Field(default="prepaid", pattern=r"^(prepaid|postpaid)$")
     crm_wallet_min_topup_micros: int = Field(default=10_000_000, ge=500_000)
     crm_wallet_max_topup_micros: int = Field(default=10_000_000_000, ge=1_000_000)
-    crm_wallet_return_path: str = "/crm/wallet"
+    crm_wallet_return_path: str = "/crm/usage"
     crm_wallet_product_name: str = "Messaging credit"
     crm_campaign_batch_size: int = Field(default=50, ge=1, le=1000)
     crm_campaign_batch_interval: int = Field(default=60, ge=10)
