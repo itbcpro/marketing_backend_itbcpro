@@ -14,7 +14,7 @@ from audit.actors import Actor
 from core.errors import NotFoundError
 from crm.contacts import services as contacts
 from crm.events.publisher import publish
-from crm.inbox.models import Direction, Message
+from crm.inbox.models import ChannelAccount, Direction, Message
 from crm.usage import events, rating, wallet
 from crm.usage.models import UsageRecord
 from crm.usage.units import category_of, units_for
@@ -29,6 +29,19 @@ PREPAID = "prepaid"
 def _context(workspace_id: uuid.UUID) -> tuple[Workspace, str]:
     workspace = Workspace.objects.select_related("organization").get(pk=workspace_id)
     return workspace, str(settings.CRM_WALLET_CURRENCY)
+
+
+def _billable(workspace_id: uuid.UUID, channel_account_id: uuid.UUID | None) -> bool:
+    """A message sent through the tenant's own mailbox costs us nothing, so it is not charged."""
+    if channel_account_id is None:
+        return True
+    provider = (
+        ChannelAccount.objects.for_workspace(workspace_id)
+        .filter(pk=channel_account_id)
+        .values_list("provider", flat=True)
+        .first()
+    )
+    return provider not in settings.CRM_UNBILLED_ACCOUNT_PROVIDERS
 
 
 def _country(workspace_id: uuid.UUID, contact_id: uuid.UUID) -> str:
@@ -47,10 +60,13 @@ def quote(
     country: str = "",
     category: str = "",
     at: datetime | None = None,
+    channel_account_id: uuid.UUID | None = None,
 ) -> tuple[int, int, int, uuid.UUID | None]:
     """(units, cost, price, rate id) for a message that has not been sent yet."""
     workspace, currency = _context(workspace_id)
     units = units_for(channel, body)
+    if not _billable(workspace_id, channel_account_id):
+        return units, 0, 0, None
     rate = rating.find_rate(
         channel=channel,
         currency=currency,
@@ -85,12 +101,17 @@ def charge_message(*, workspace_id: uuid.UUID, message_id: uuid.UUID) -> UsageRe
     workspace, currency = _context(workspace_id)
     country = _country(workspace_id, message.conversation.contact_id)
     units = units_for(message.channel, message.body)
-    rate = rating.find_rate(
-        channel=message.channel,
-        currency=currency,
-        at=message.created_at,
-        country=country,
-        category=category_of(message.channel, message.attachments),
+    billable = _billable(workspace_id, message.channel_account_id)
+    rate = (
+        rating.find_rate(
+            channel=message.channel,
+            currency=currency,
+            at=message.created_at,
+            country=country,
+            category=category_of(message.channel, message.attachments),
+        )
+        if billable
+        else None
     )
     percent = int(workspace.organization.limits.get(MARKUP_KEY, 0))
     cost = rate.cost_micros * units if rate else 0
@@ -106,7 +127,7 @@ def charge_message(*, workspace_id: uuid.UUID, message_id: uuid.UUID) -> UsageRe
                 cost_micros=cost,
                 price_micros=price,
                 rate_card=rate,
-                rated=rate is not None,
+                rated=rate is not None or not billable,
             )
             if price:
                 wallet.debit(

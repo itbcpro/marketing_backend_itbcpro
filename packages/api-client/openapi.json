@@ -15201,6 +15201,138 @@
         "title": "PlanOut",
         "type": "object"
       },
+      "PlatformRateIn": {
+        "properties": {
+          "category": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Category",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "cost_micros": {
+            "minimum": 0,
+            "title": "Cost Micros",
+            "type": "integer"
+          },
+          "country": {
+            "default": "",
+            "maxLength": 2,
+            "title": "Country",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "price_micros": {
+            "minimum": 0,
+            "title": "Price Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel",
+          "price_micros",
+          "cost_micros"
+        ],
+        "title": "PlatformRateIn",
+        "type": "object"
+      },
+      "PlatformRateOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "cost_micros": {
+            "title": "Cost Micros",
+            "type": "integer"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date-time",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "in_force": {
+            "title": "In Force",
+            "type": "boolean"
+          },
+          "price_micros": {
+            "title": "Price Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "country",
+          "category",
+          "currency",
+          "cost_micros",
+          "price_micros",
+          "effective_from",
+          "in_force"
+        ],
+        "title": "PlatformRateOut",
+        "type": "object"
+      },
+      "PlatformRatesOut": {
+        "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformRateOut"
+            },
+            "title": "Rates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "channels",
+          "rates"
+        ],
+        "title": "PlatformRatesOut",
+        "type": "object"
+      },
       "PostList": {
         "properties": {
           "average": {
@@ -40347,6 +40479,68 @@
           }
         ],
         "summary": "Test Mailgun",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/rates": {
+      "get": {
+        "operationId": "platform_rates_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRatesOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "List Rates",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "platform_rates_add",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformRateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRatesOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Add Rate",
         "tags": [
           "platform"
         ]

@@ -176,6 +176,7 @@ def _money(c: Check) -> str:
         body=c.body,
         country=country,
         category=c.category,
+        channel_account_id=c.channel_account_id,
     )
     if not usage.can_afford(workspace_id=c.workspace_id, price_micros=price):
         return Block.INSUFFICIENT_FUNDS

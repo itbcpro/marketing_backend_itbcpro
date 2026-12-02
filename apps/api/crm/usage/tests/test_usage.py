@@ -239,6 +239,32 @@ def test_unrated_usage_is_recorded_at_zero_so_it_can_be_priced_later(workspace, 
     assert wallet.get_wallet(workspace.organization).balance_micros == 0
 
 
+def test_mail_from_the_tenants_own_mailbox_is_never_charged(workspace, person, adapters):
+    from crm.inbox.models import ChannelAccount
+
+    rate(channel="email", price=1_500)
+    own = ChannelAccount.objects.create(
+        workspace_id=workspace.pk, channel="email", provider="mailbox", external_id="me@acme.test"
+    )
+    assert (
+        charging.quote(
+            workspace_id=workspace.pk, channel="email", body="Hi", channel_account_id=own.pk
+        )[2]
+        == 0
+    )
+    assert charging.quote(workspace_id=workspace.pk, channel="email", body="Hi")[2] == 1_500
+    ours, theirs = (
+        send(workspace, person, channel="email"),
+        send(workspace, person, channel="email", body="Hey"),
+    )
+    type(theirs.message).objects.filter(pk=theirs.message.pk).update(channel_account=own)
+    settle(workspace)
+    free = UsageRecord.objects.get(message=theirs.message)
+    assert (free.price_micros, free.cost_micros, free.rated) == (0, 0, True)
+    assert UsageRecord.objects.get(message=ours.message).price_micros == 1_500
+    assert wallet.get_wallet(workspace.organization).balance_micros == -1_500
+
+
 def test_blocked_and_failed_messages_cost_nothing(workspace, person, adapters):
     rate()
     consent.handle_keyword(

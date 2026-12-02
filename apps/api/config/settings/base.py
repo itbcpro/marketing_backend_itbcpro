@@ -213,6 +213,7 @@ DB_RUNTIME_ROLE = env.db_runtime_role
 CRM_DEFAULT_PHONE_REGION = env.crm_default_phone_region
 CRM_TEMPLATE_FALLBACK = env.crm_template_fallback
 CRM_WALLET_CURRENCY = env.crm_wallet_currency
+CRM_UNBILLED_ACCOUNT_PROVIDERS = env.crm_unbilled_account_providers
 CRM_CAMPAIGN_BATCH_SIZE = env.crm_campaign_batch_size
 CRM_CAMPAIGN_BATCH_INTERVAL = env.crm_campaign_batch_interval
 CRM_CAMPAIGN_DEFER_SECONDS = env.crm_campaign_defer_seconds

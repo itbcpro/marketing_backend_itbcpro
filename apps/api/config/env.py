@@ -111,6 +111,8 @@ class Settings(BaseSettings):
     crm_default_phone_region: str = Field(default="CA", pattern=r"^[A-Z]{2}$")
     crm_template_fallback: str = ""
     crm_wallet_currency: str = Field(default="CAD", pattern=r"^[A-Z]{3}$")
+    # Senders the tenant pays for itself (its own mailbox); their messages are never charged.
+    crm_unbilled_account_providers: tuple[str, ...] = ("mailbox",)
     crm_campaign_batch_size: int = Field(default=50, ge=1, le=1000)
     crm_campaign_batch_interval: int = Field(default=60, ge=10)
     crm_campaign_defer_seconds: int = Field(default=300, ge=10)
