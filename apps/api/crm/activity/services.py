@@ -90,6 +90,15 @@ def add_note(
     return note
 
 
+def has_note(workspace_id: uuid.UUID, opportunity_id: uuid.UUID, body: str) -> bool:
+    """Whether the deal already carries a note with exactly this text (imports stay repeatable)."""
+    return (
+        Note.objects.for_workspace(workspace_id)
+        .filter(opportunity_id=opportunity_id, body=body.strip())
+        .exists()
+    )
+
+
 def get_note(workspace_id: uuid.UUID, note_id: uuid.UUID) -> Note:
     found = Note.objects.for_workspace(workspace_id).filter(pk=note_id).first()
     if found is None:

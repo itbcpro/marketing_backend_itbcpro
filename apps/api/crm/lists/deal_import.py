@@ -26,6 +26,7 @@ from crm.pipelines import services as pipelines
 
 CUSTOM_PREFIX = "custom."
 MICROS = 1_000_000
+OPEN = "open"
 STANDARD_TARGETS = (
     "name",
     "contact_name",
@@ -180,16 +181,23 @@ def _contact(
 def write(
     *, workspace_id: uuid.UUID, actor: Actor, data: dict[str, Any], options: dict[str, Any]
 ) -> bool:
-    """Create the deal of one row. True when created, False when it already existed."""
+    """Create the deal of one row. True when created; False when it already existed.
+
+    An existing deal (same contact, pipeline and name) is brought up to date from the row when
+    ``update_existing`` is on: its stage, status, value, tags, and a note with any new text.
+    """
     row = parse(workspace_id, data)
     create_missing = bool(options.get("create_missing", True))
     stage = pipelines.resolve_stage(
         workspace_id, pipeline=row["pipeline"], stage=row["stage"], create_missing=create_missing
     )
     contact = _contact(workspace_id, actor, row, create_missing=create_missing)
-    if pipelines.find_deal(
+    existing = pipelines.find_deal(
         workspace_id, contact_id=contact.pk, pipeline_id=stage.pipeline_id, name=row["name"]
-    ):
+    )
+    if existing is not None:
+        if options.get("update_existing", True):
+            _update(workspace_id, actor, existing, stage, row, options, create_missing)
         return False
     deal = pipelines.create_opportunity(
         workspace_id,
@@ -208,15 +216,48 @@ def write(
         backdate_to=row["created_at"],
     )
     _close(workspace_id, actor, deal, row, create_missing=create_missing)
-    if row["notes"].strip():
+    _note(workspace_id, actor, deal, row["notes"])
+    return True
+
+
+def _note(workspace_id: uuid.UUID, actor: Actor, deal: Any, text: str) -> None:
+    """Attach the row's notes, unless the deal already has a note with the same text."""
+    body = text.strip()
+    if body and not activity.has_note(workspace_id, deal.pk, body):
         activity.add_note(
             workspace_id=workspace_id,
             actor=actor,
-            contact_id=contact.pk,
-            body=row["notes"],
+            contact_id=deal.contact_id,
+            body=body,
             opportunity_id=deal.pk,
         )
-    return True
+
+
+def _update(
+    workspace_id: uuid.UUID,
+    actor: Actor,
+    deal: Any,
+    stage: Any,
+    row: dict[str, Any],
+    options: dict[str, Any],
+    create_missing: bool,
+) -> None:
+    """Bring an existing deal in line with the row. Nothing changes when they already agree."""
+    if row["status"] == OPEN and deal.status != OPEN:
+        deal = pipelines.reopen(workspace_id, actor, deal)
+    if deal.status == OPEN and deal.stage_id != stage.pk:
+        deal = pipelines.move_opportunity(workspace_id, actor, deal, stage.pk)
+    changes: dict[str, Any] = {}
+    if row["value"] is not None and row["value"] != deal.value_micros:
+        changes["value_micros"] = row["value"]
+    tags = list(dict.fromkeys([*deal.tags, *options.get("tags", []), *row["tags"]]))
+    if tags != list(deal.tags):
+        changes["tags"] = tags
+    if changes:
+        deal = pipelines.update_opportunity(workspace_id, actor, deal, **changes)
+    if row["status"] != OPEN and deal.status == OPEN:
+        _close(workspace_id, actor, deal, row, create_missing=create_missing)
+    _note(workspace_id, actor, deal, row["notes"])
 
 
 def _close(

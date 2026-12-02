@@ -140,3 +140,31 @@ def test_deal_import_api_and_tenant_isolation(workspace, owner):
     other = create_workspace(name="Other Co", owner=owner)
     stranger = {"HTTP_X_WORKSPACE_ID": str(other.pk)}
     assert client.get(f"/api/v1/crm/imports/{body['id']}", **stranger).status_code == 404
+
+
+def test_a_newer_export_moves_stages_and_adds_new_notes(workspace):
+    run(workspace, DEALS, "deals")
+    newer = DEALS.replace(
+        "Sales - Bark,Contacted,1500", "Sales - Bark,Meeting Booked,2500"
+    ).replace('"Called twice\nno answer"', '"Called twice\nno answer\nMeeting booked Friday"')
+    job = run(workspace, newer, "deals")
+    assert (job.created_count, job.updated_count, job.failed_count) == (0, 3, 0), job.errors
+    ada = contacts.find_contact(workspace.pk, "email", "ada@example.com")
+    deal = pipelines.list_opportunities(workspace.pk).get(contact_id=ada.pk)
+    assert deal.stage.name == "Meeting Booked" and deal.value_micros == 2_500_000_000
+    notes = Note.objects.filter(opportunity_id=deal.pk).order_by("created_at")
+    assert [n.body for n in notes] == [
+        "Called twice\nno answer",
+        "Called twice\nno answer\nMeeting booked Friday",
+    ]
+    again = run(workspace, newer, "deals")  # the same file twice adds nothing
+    assert Note.objects.filter(opportunity_id=deal.pk).count() == 2 and again.failed_count == 0
+
+
+def test_existing_deals_are_left_alone_when_updating_is_off(workspace):
+    run(workspace, DEALS, "deals")
+    newer = DEALS.replace("Sales - Bark,Contacted,1500", "Sales - Bark,Meeting Booked,2500")
+    run(workspace, newer, "deals", {"update_existing": False})
+    ada = contacts.find_contact(workspace.pk, "email", "ada@example.com")
+    deal = pipelines.list_opportunities(workspace.pk).get(contact_id=ada.pk)
+    assert deal.stage.name == "Contacted" and deal.value_micros == 1_500_000_000
