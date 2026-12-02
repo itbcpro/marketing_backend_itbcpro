@@ -6,6 +6,7 @@ here so no path can skip one. A blocked message is stored with its reason, never
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -193,6 +194,18 @@ def _rate(c: Check) -> str:
     return Block.RATE_LIMITED if recent.count() >= settings.CRM_SEND_PER_MINUTE else ""
 
 
+def with_opt_out_line(channel: str, purpose: str, body: str) -> str:
+    """Marketing texts must say how to stop them; add the configured line when it is missing."""
+    line = str(settings.CRM_SMS_OPT_OUT_TEXT).strip()
+    if channel != Channel.SMS or purpose != Purpose.MARKETING or not line:
+        return body
+    # The keyword is the capitalised word of the line ("STOP"); a body that names it is fine.
+    keyword = next((w for w in line.split() if w.isupper() and len(w) > 1), line)
+    if re.search(rf"\b{re.escape(keyword)}\b", body, flags=re.IGNORECASE):
+        return body
+    return f"{body.rstrip()}\n{line}"
+
+
 # Order matters: cheap and absolute rules first, counters last.
 CHECKS: tuple[Callable[[Check], str], ...] = (
     _kill_switch,
@@ -278,6 +291,11 @@ def send(
     if channel == Channel.EMAIL and channel_account_id is None and actor.type == ActorType.HUMAN:
         # A person writing by hand sends from their own connected mailbox when they have one.
         channel_account_id = mailboxes.sender_for(workspace_id, uuid.UUID(actor.id))
+    if channel == Channel.SMS and channel_account_id is None:
+        # Record which number sends it: a platform number is charged, the workspace's own is not.
+        default = inbox.default_sender(workspace_id, Channel.SMS)
+        channel_account_id = default.pk if default else None
+    body = with_opt_out_line(channel, purpose, body)
     kinds = {a.get("kind") for a in attachments or []}
     reason = evaluate(
         workspace_id=workspace_id,

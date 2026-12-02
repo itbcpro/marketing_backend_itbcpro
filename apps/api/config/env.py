@@ -112,7 +112,9 @@ class Settings(BaseSettings):
     crm_template_fallback: str = ""
     crm_wallet_currency: str = Field(default="CAD", pattern=r"^[A-Z]{3}$")
     # Senders the tenant pays for itself (its own mailbox); their messages are never charged.
-    crm_unbilled_account_providers: tuple[str, ...] = ("mailbox",)
+    crm_unbilled_account_providers: tuple[str, ...] = ("mailbox", "twilio")
+    # Added to marketing texts that do not already say how to stop them ("" turns it off).
+    crm_sms_opt_out_text: str = "Reply STOP to opt out."
     # Every organization pays from a prepaid wallet unless the platform panel says otherwise.
     crm_default_billing_mode: str = Field(default="prepaid", pattern=r"^(prepaid|postpaid)$")
     crm_wallet_min_topup_micros: int = Field(default=10_000_000, ge=500_000)

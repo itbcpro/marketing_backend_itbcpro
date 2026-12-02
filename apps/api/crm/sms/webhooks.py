@@ -9,7 +9,7 @@ from core import tenancy
 from core.errors import NotFoundError, ValidationFailedError
 from crm.consent.models import Channel
 from crm.inbox import services as inbox
-from crm.sms import errors, services
+from crm.sms import errors, platform, services
 
 # Twilio statuses that mean something to us; queued, accepted and sending are not reported on.
 STATUS_MAP = {"sent": "sent", "delivered": "delivered", "undelivered": "failed", "failed": "failed"}
@@ -28,6 +28,18 @@ def receive(public_id: str, kind: str, signature: str, params: dict[str, str]) -
             _inbound(credential.workspace_id, params)
         else:
             raise NotFoundError("not found")
+
+
+def receive_platform(kind: str, signature: str, params: dict[str, str]) -> None:
+    """A callback for a number of the platform's account, routed to the workspace holding it."""
+    if kind not in ("status", "inbound"):
+        raise NotFoundError("not found")
+    workspace_id = platform.route(kind, signature, params)
+    with tenancy.use_workspace(workspace_id):
+        if kind == "status":
+            _status(workspace_id, params)
+        else:
+            _inbound(workspace_id, params)
 
 
 def _status(workspace_id: uuid.UUID, params: dict[str, str]) -> None:

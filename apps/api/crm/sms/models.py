@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 
-from core.models import TenantManager, TenantModel
+from core.models import BaseModel, TenantManager, TenantModel
 
 
 class SmsProvider(models.TextChoices):
@@ -31,3 +32,36 @@ class SmsCredential(TenantModel):
         constraints = [
             models.UniqueConstraint(fields=["workspace", "provider"], name="uniq_sms_credential")
         ]
+
+
+class PlatformTwilioSettings(BaseModel):
+    """The platform's own Twilio account, edited in the platform panel. One row.
+
+    Numbers bought in this account are handed to workspaces that have no Twilio account of their
+    own; texts sent from them are charged to the workspace wallet. The token is sealed.
+    """
+
+    enabled = models.BooleanField(default=False)
+    account_sid = models.CharField(max_length=64, blank=True, default="")
+    token_ciphertext = models.BinaryField(default=b"")
+    token_nonce = models.BinaryField(default=b"")
+    token_wrapped_key = models.BinaryField(default=b"")
+    token_wrapped_key_nonce = models.BinaryField(default=b"")
+    token_key_version = models.CharField(max_length=20, blank=True, default="")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+
+class PlatformSmsNumber(BaseModel):
+    """Which workspace holds each number of the platform's Twilio account.
+
+    Platform-level on purpose: callbacks for these numbers arrive before any workspace is known,
+    and workspace tables are only readable inside their workspace.
+    """
+
+    number = models.CharField(max_length=20, unique=True)
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="+"
+    )
+    account_id = models.UUIDField()

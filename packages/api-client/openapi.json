@@ -15269,6 +15269,48 @@
         "title": "PlanOut",
         "type": "object"
       },
+      "PlatformNumberIn": {
+        "properties": {
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "PlatformNumberIn",
+        "type": "object"
+      },
+      "PlatformNumberOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "label"
+        ],
+        "title": "PlatformNumberOut",
+        "type": "object"
+      },
       "PlatformRateIn": {
         "properties": {
           "category": {
@@ -15399,6 +15441,84 @@
           "rates"
         ],
         "title": "PlatformRatesOut",
+        "type": "object"
+      },
+      "PlatformTwilioIn": {
+        "description": "Fields left out are unchanged. A token of \"\" removes it.",
+        "properties": {
+          "account_sid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Sid"
+          },
+          "auth_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Token"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "title": "PlatformTwilioIn",
+        "type": "object"
+      },
+      "PlatformTwilioOut": {
+        "properties": {
+          "account_sid": {
+            "title": "Account Sid",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "inbound_url": {
+            "title": "Inbound Url",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          },
+          "token_set": {
+            "title": "Token Set",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "ready",
+          "account_sid",
+          "token_set",
+          "inbound_url",
+          "status_url"
+        ],
+        "title": "PlatformTwilioOut",
         "type": "object"
       },
       "PostList": {
@@ -27707,6 +27827,32 @@
           }
         },
         "summary": "Receive",
+        "tags": [
+          "crm-public"
+        ]
+      }
+    },
+    "/api/v1/crm-public/sms/platform/{kind}": {
+      "post": {
+        "description": "Replies and delivery reports for numbers of the platform's own Twilio account.",
+        "operationId": "crm_public_sms_platform",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Platform Callback",
         "tags": [
           "crm-public"
         ]
@@ -41565,6 +41711,197 @@
           }
         ],
         "summary": "Add Owner",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{workspace_id}/sms-numbers": {
+      "get": {
+        "operationId": "platform_sms_numbers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformNumberOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "List Numbers",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "platform_sms_number_assign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformNumberIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformNumberOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Assign Number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{workspace_id}/sms-numbers/{account_id}": {
+      "delete": {
+        "operationId": "platform_sms_number_release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Release Number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/twilio": {
+      "get": {
+        "operationId": "platform_twilio_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTwilioOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Get Twilio",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "platform_twilio_put",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformTwilioIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTwilioOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          }
+        ],
+        "summary": "Put Twilio",
         "tags": [
           "platform"
         ]

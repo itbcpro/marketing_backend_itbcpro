@@ -66,6 +66,7 @@ from crm.reports.api import router as crm_reports_router
 from crm.sending.api import router as crm_sending_router
 from crm.sending.api_public import router as crm_public_router
 from crm.sms.api import router as crm_sms_router
+from crm.sms.api_platform import router as twilio_platform_router
 from crm.sms.api_public import router as crm_sms_public_router
 from crm.templates.api import router as crm_templates_router
 from crm.tracking.api_public import router as crm_tracking_public_router
@@ -172,6 +173,7 @@ api.add_router("/platform", platform_router)
 api.add_router("/platform", mailbox_platform_router)
 api.add_router("/platform", rates_platform_router)
 api.add_router("/platform", stripe_platform_router)
+api.add_router("/platform", twilio_platform_router)
 api.add_router("/staff", staff_router)
 api.add_router("/audit", audit_router)
 api.add_router("/connections", connections_router)
