@@ -46,3 +46,4 @@ class Block:
     INVALID_BODY = "invalid_body"
     MAILBOX_UNAVAILABLE = "mailbox_unavailable"
     MAILBOX_LIMIT = "mailbox_limit"
+    SENDING_DOMAIN_REQUIRED = "sending_domain_required"

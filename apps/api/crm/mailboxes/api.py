@@ -10,7 +10,7 @@ from ninja import Router, Schema, Status
 
 from audit.actors import Actor
 from core.errors import PermissionDeniedError, ValidationFailedError
-from crm.mailboxes import oauth, sender, services, smtp
+from crm.mailboxes import oauth, sender, sending_domains, services, smtp
 from crm.mailboxes.models import Mailbox, MailboxStatus, Provider
 from crm.mailboxes.sealing import open_credentials
 from identity.authentication import api_auth
@@ -278,3 +278,121 @@ def put_sender(request: HttpRequest, payload: EmailSenderIn) -> EmailSenderOut:
         reply_to=payload.reply_to_email,
     )
     return _sender_out(membership.workspace_id)
+
+
+class SendingDomainRecordOut(Schema):
+    kind: str
+    name: str
+    value: str
+    priority: str
+    valid: bool
+
+
+class SendingDomainOut(Schema):
+    domain: str
+    local_part: str
+    address: str
+    status: str
+    records: list[SendingDomainRecordOut]
+    checked_at: datetime | None
+    verified_at: datetime | None
+
+
+class SendingDomainStateOut(Schema):
+    """``domain`` is empty until one is added. ``required`` says marketing through the platform
+    waits for it."""
+
+    domain: SendingDomainOut | None
+    required: bool
+
+
+class SendingDomainIn(Schema):
+    domain: str
+    local_part: str = "hello"
+
+
+class SendingDomainSenderIn(Schema):
+    local_part: str
+
+
+def _domain_state(workspace_id: uuid.UUID) -> SendingDomainStateOut:
+    row = sending_domains.get(workspace_id)
+    out = None
+    if row is not None:
+        out = SendingDomainOut(
+            domain=row.domain,
+            local_part=row.local_part,
+            address=f"{row.local_part}@{row.domain}",
+            status=row.status,
+            records=[SendingDomainRecordOut(**r) for r in row.records],
+            checked_at=row.checked_at,
+            verified_at=row.verified_at,
+        )
+    return SendingDomainStateOut(
+        domain=out, required=services.platform_needs_own_domain(workspace_id)
+    )
+
+
+@router.get(
+    "/email/sending-domain", response=SendingDomainStateOut, operation_id="crm_sending_domain"
+)
+def get_sending_domain(request: HttpRequest) -> SendingDomainStateOut:
+    membership = resolve_workspace(request, Permission.CRM_SEND)
+    return _domain_state(membership.workspace_id)
+
+
+@router.post(
+    "/email/sending-domain",
+    response={201: SendingDomainStateOut},
+    operation_id="crm_sending_domain_add",
+)
+def add_sending_domain(
+    request: HttpRequest, payload: SendingDomainIn
+) -> Status[SendingDomainStateOut]:
+    membership = resolve_workspace(request, Permission.CRM_MANAGE_CHANNELS)
+    sending_domains.add(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        domain=payload.domain,
+        local_part=payload.local_part,
+    )
+    return Status(201, _domain_state(membership.workspace_id))
+
+
+@router.post(
+    "/email/sending-domain/check",
+    response=SendingDomainStateOut,
+    operation_id="crm_sending_domain_check",
+)
+def check_sending_domain(request: HttpRequest) -> SendingDomainStateOut:
+    membership = resolve_workspace(request, Permission.CRM_MANAGE_CHANNELS)
+    sending_domains.check(workspace_id=membership.workspace_id)
+    return _domain_state(membership.workspace_id)
+
+
+@router.patch(
+    "/email/sending-domain",
+    response=SendingDomainStateOut,
+    operation_id="crm_sending_domain_sender",
+)
+def set_sending_address(
+    request: HttpRequest, payload: SendingDomainSenderIn
+) -> SendingDomainStateOut:
+    membership = resolve_workspace(request, Permission.CRM_MANAGE_CHANNELS)
+    sending_domains.set_local_part(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        local_part=payload.local_part,
+    )
+    return _domain_state(membership.workspace_id)
+
+
+@router.delete(
+    "/email/sending-domain", response={204: None}, operation_id="crm_sending_domain_remove"
+)
+def remove_sending_domain(request: HttpRequest) -> Status[None]:
+    membership = resolve_workspace(request, Permission.CRM_MANAGE_CHANNELS)
+    sending_domains.remove(
+        workspace_id=membership.workspace_id, actor=Actor.human(membership.user_id)
+    )
+    return Status(204, None)

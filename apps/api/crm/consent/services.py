@@ -301,3 +301,34 @@ def has_explicit_opt_in(
     return any(
         s.status == Status.OPTED_IN and (s.expires_at is None or s.expires_at > now) for s in states
     )
+
+
+def marketing_opt_outs_since(
+    workspace_id: uuid.UUID, contact_ids: list[uuid.UUID], channel: str, since: datetime
+) -> dict[uuid.UUID, datetime]:
+    """When each of these contacts opted out of marketing on the channel (first time, after
+    ``since``), by link, keyword or by hand."""
+    rows = (
+        ConsentEvent.objects.for_workspace(workspace_id)
+        .filter(
+            contact_id__in=contact_ids,
+            channel=channel,
+            purpose=Purpose.MARKETING,
+            status=Status.OPTED_OUT,
+            occurred_at__gte=since,
+        )
+        .order_by("occurred_at")
+        .values_list("contact_id", "occurred_at")
+    )
+    first: dict[uuid.UUID, datetime] = {}
+    for contact_id, moment in rows:
+        first.setdefault(contact_id, moment)
+    return first
+
+
+def complained_messages(workspace_id: uuid.UUID, message_ids: list[uuid.UUID]) -> set[str]:
+    """Messages whose recipient marked them as spam (as reported by the mail provider)."""
+    rows = ConsentEvent.objects.for_workspace(workspace_id).filter(
+        evidence__complaint=True, evidence__message_id__in=[str(m) for m in message_ids]
+    )
+    return {str(e["message_id"]) for e in rows.values_list("evidence", flat=True)}

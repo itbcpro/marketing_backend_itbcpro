@@ -162,3 +162,32 @@ class WorkspaceSender(TenantModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["workspace"], name="uniq_workspace_sender")]
+
+
+class SendingDomainStatus(models.TextChoices):
+    PENDING = "pending"  # added to Mailgun; DNS records not all found yet
+    VERIFIED = "verified"  # Mailgun sees the records: campaigns leave from this domain
+
+
+class SendingDomain(TenantModel):
+    """The workspace's own domain in the platform's Mailgun account (for example mail.acme.com).
+
+    Marketing mail through the platform leaves from it, so each workspace builds and keeps its own
+    sender reputation. The DNS records to publish come from Mailgun and are kept here to show.
+    """
+
+    domain = models.CharField(max_length=253, unique=True)
+    local_part = models.CharField(max_length=64, default="hello")
+    status = models.CharField(
+        max_length=10, choices=SendingDomainStatus.choices, default=SendingDomainStatus.PENDING
+    )
+    records = models.JSONField(default=list)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    objects = TenantManager["SendingDomain"]()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["workspace"], name="uniq_sending_domain_workspace")
+        ]

@@ -2591,6 +2591,18 @@
             "title": "Channel",
             "type": "string"
           },
+          "channel_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Account Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2691,6 +2703,7 @@
           "scheduled_at",
           "batch_size",
           "batch_interval_seconds",
+          "channel_account_id",
           "started_at",
           "finished_at",
           "created_at"
@@ -2755,6 +2768,18 @@
               }
             ],
             "title": "Channel"
+          },
+          "channel_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Account Id"
           },
           "name": {
             "anyOf": [
@@ -2846,6 +2871,97 @@
           }
         },
         "title": "CampaignPatch",
+        "type": "object"
+      },
+      "CampaignPeopleOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignPersonOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit"
+        ],
+        "title": "CampaignPeopleOut",
+        "type": "object"
+      },
+      "CampaignPersonOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "contact_id": {
+            "format": "uuid",
+            "title": "Contact Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "variant": {
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_id",
+          "name",
+          "address",
+          "variant",
+          "status",
+          "reason",
+          "outcomes",
+          "processed_at"
+        ],
+        "title": "CampaignPersonOut",
         "type": "object"
       },
       "CatalogOut": {
@@ -17312,6 +17428,157 @@
         "title": "SendOut",
         "type": "object"
       },
+      "SendingDomainIn": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "local_part": {
+            "default": "hello",
+            "title": "Local Part",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "SendingDomainIn",
+        "type": "object"
+      },
+      "SendingDomainOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "local_part": {
+            "title": "Local Part",
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/SendingDomainRecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "domain",
+          "local_part",
+          "address",
+          "status",
+          "records",
+          "checked_at",
+          "verified_at"
+        ],
+        "title": "SendingDomainOut",
+        "type": "object"
+      },
+      "SendingDomainRecordOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "value",
+          "priority",
+          "valid"
+        ],
+        "title": "SendingDomainRecordOut",
+        "type": "object"
+      },
+      "SendingDomainSenderIn": {
+        "properties": {
+          "local_part": {
+            "title": "Local Part",
+            "type": "string"
+          }
+        },
+        "required": [
+          "local_part"
+        ],
+        "title": "SendingDomainSenderIn",
+        "type": "object"
+      },
+      "SendingDomainStateOut": {
+        "description": "``domain`` is empty until one is added. ``required`` says marketing through the platform\nwaits for it.",
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SendingDomainOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domain",
+          "required"
+        ],
+        "title": "SendingDomainStateOut",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "current": {
@@ -28753,6 +29020,91 @@
         ]
       }
     },
+    "/api/v1/crm/campaigns/{campaign_id}/people": {
+      "get": {
+        "description": "Who is behind each number of the report: sent, delivered, opened, clicked, bounced,\ncomplained, unsubscribed, failed, blocked or still pending.",
+        "operationId": "crm_campaigns_people",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Outcome",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPeopleOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Campaign People",
+        "tags": [
+          "crm-campaigns"
+        ]
+      }
+    },
     "/api/v1/crm/campaigns/{campaign_id}/recipients": {
       "get": {
         "operationId": "crm_campaigns_recipients",
@@ -31564,6 +31916,178 @@
           }
         ],
         "summary": "Put Sender",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      }
+    },
+    "/api/v1/crm/email/sending-domain": {
+      "delete": {
+        "operationId": "crm_sending_domain_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Remove Sending Domain",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      },
+      "get": {
+        "operationId": "crm_sending_domain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingDomainStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Get Sending Domain",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      },
+      "patch": {
+        "operationId": "crm_sending_domain_sender",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendingDomainSenderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingDomainStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Set Sending Address",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      },
+      "post": {
+        "operationId": "crm_sending_domain_add",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendingDomainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingDomainStateOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Add Sending Domain",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      }
+    },
+    "/api/v1/crm/email/sending-domain/check": {
+      "post": {
+        "operationId": "crm_sending_domain_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingDomainStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Check Sending Domain",
         "tags": [
           "crm-mailboxes"
         ]

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from email.utils import formataddr
 
 from crm.channels import mime
 from crm.consent.models import Channel
-from crm.mailboxes import mailgun, sender
+from crm.mailboxes import mailgun, sender, sending_domains
 from crm.sending.ports import (
     Capabilities,
     OutboundRequest,
@@ -28,6 +29,10 @@ class MailgunAdapter:
 
     def send(self, request: OutboundRequest) -> SendResult:
         config = self._config
+        # A workspace with its own verified domain sends from it, keeping its own reputation.
+        own = sending_domains.verified_sender(request.workspace_id)
+        if own is not None:
+            config = dataclasses.replace(config, domain=own.domain, from_email=own.address)
         # Each workspace's mail carries its own name, and replies go where the workspace chose.
         who = sender.identity(request.workspace_id)
         name = who.from_name or config.from_name

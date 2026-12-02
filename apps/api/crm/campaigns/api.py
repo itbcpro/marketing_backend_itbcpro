@@ -54,6 +54,7 @@ class CampaignPatch(Schema):
     variant_subject: str | None = None
     variant_body: str | None = None
     variant_percent: int | None = None
+    channel_account_id: uuid.UUID | None = None
 
 
 class LaunchIn(Schema):
@@ -77,6 +78,7 @@ class CampaignOut(Schema):
     scheduled_at: datetime | None
     batch_size: int
     batch_interval_seconds: int
+    channel_account_id: uuid.UUID | None
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime
@@ -125,11 +127,11 @@ def update_campaign(
     request: HttpRequest, campaign_id: uuid.UUID, payload: CampaignPatch
 ) -> CampaignOut:
     membership = resolve_workspace(request, Permission.CRM_SEND)
+    data = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if "channel_account_id" in payload.model_fields_set and payload.channel_account_id is None:
+        data["channel_account_id"] = None  # back to the platform sender
     row = services.update(
-        membership=membership,
-        actor=_actor(membership),
-        campaign_id=campaign_id,
-        data=payload.model_dump(exclude_unset=True, exclude_none=True),
+        membership=membership, actor=_actor(membership), campaign_id=campaign_id, data=data
     )
     return _out(row)
 
@@ -203,3 +205,62 @@ def campaign_recipients(
     page, next_cursor = paginate(rows, cursor=cursor, limit=limit)
     items = [RecipientOut.model_validate(r, from_attributes=True) for r in page]
     return Page[RecipientOut](items=items, next_cursor=next_cursor)
+
+
+class CampaignPersonOut(Schema):
+    contact_id: uuid.UUID
+    name: str
+    address: str
+    variant: str
+    status: str
+    reason: str
+    outcomes: list[str]
+    processed_at: datetime | None
+
+
+class CampaignPeopleOut(Schema):
+    items: list[CampaignPersonOut]
+    total: int
+    offset: int
+    limit: int
+
+
+PEOPLE_MAX = 200
+
+
+@router.get(
+    "/campaigns/{campaign_id}/people",
+    response=CampaignPeopleOut,
+    operation_id="crm_campaigns_people",
+)
+def campaign_people(
+    request: HttpRequest,
+    campaign_id: uuid.UUID,
+    outcome: str = "",
+    q: str = "",
+    offset: int = 0,
+    limit: int = 50,
+) -> CampaignPeopleOut:
+    """Who is behind each number of the report: sent, delivered, opened, clicked, bounced,
+    complained, unsubscribed, failed, blocked or still pending."""
+    membership = resolve_workspace(request, Permission.CRM_VIEW_REPORTS)
+    rows = services.people(membership.workspace_id, campaign_id, outcome=outcome, q=q)
+    start, size = max(offset, 0), max(1, min(limit, PEOPLE_MAX))
+    return CampaignPeopleOut(
+        items=[
+            CampaignPersonOut(
+                contact_id=p.contact_id,
+                name=p.name,
+                address=p.address,
+                variant=p.variant,
+                status=p.status,
+                reason=p.reason,
+                outcomes=list(p.outcomes),
+                processed_at=p.processed_at,
+            )
+            for p in rows[start : start + size]
+        ],
+        total=len(rows),
+        offset=start,
+        limit=size,
+    )

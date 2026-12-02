@@ -328,3 +328,15 @@ def purge_expired_requests() -> int:
     """Drop sign-in requests nobody finished."""
     deleted, _ = AuthRequest.objects.filter(expires_at__lt=timezone.now()).delete()
     return int(deleted)
+
+
+def platform_needs_own_domain(workspace_id: uuid.UUID) -> bool:
+    """Marketing through the platform's Mailgun needs the workspace's own verified domain."""
+    # Imported here: the sending-domain module reaches the send gateway, which imports this one.
+    from crm.mailboxes import mailgun, sending_domains  # noqa: PLC0415
+
+    return mailgun.current().ready and sending_domains.verified_sender(workspace_id) is None
+
+
+def is_mailbox_account(account: ChannelAccount) -> bool:
+    return account.provider == ACCOUNT_PROVIDER

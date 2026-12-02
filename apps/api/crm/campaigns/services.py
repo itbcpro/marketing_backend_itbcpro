@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -15,10 +16,12 @@ from audit.actors import Actor
 from audit.services import record_event
 from core.errors import ConflictError, NotFoundError, ValidationFailedError
 from crm.campaigns.models import Campaign, CampaignRecipient, CampaignStatus, RecipientStatus
+from crm.consent import services as consent
 from crm.consent.models import Channel, Purpose
 from crm.consent.services import Reason
 from crm.contacts import services as contacts
-from crm.inbox.models import Message
+from crm.inbox.models import ChannelAccount, Message
+from crm.mailboxes import services as mailboxes
 from crm.sending import gateway
 from crm.sending.rules import Block
 from crm.templates import services as templates
@@ -30,7 +33,7 @@ MAX_BATCH_SIZE = 1000
 MIN_INTERVAL_SECONDS = 10
 UNSUBSCRIBE_FIELD = "{{system.unsubscribe_url}}"
 # Reasons that say "not now" rather than "never": the recipient waits for a later batch.
-DEFER_REASONS = frozenset({Block.RATE_LIMITED, Reason.QUIET_HOURS})
+DEFER_REASONS = frozenset({Block.RATE_LIMITED, Reason.QUIET_HOURS, Block.MAILBOX_LIMIT})
 MARKETING_CHANNELS_NEEDING_UNSUBSCRIBE = frozenset({Channel.EMAIL})
 MAX_VARIANT_PERCENT = 50
 OPTION_KEYS = ("track_opens", "track_clicks", "variant_subject", "variant_body", "variant_percent")
@@ -105,6 +108,45 @@ def _validate(
     contacts.compile_filter(workspace_id, audience)
 
 
+SECONDS_PER_MINUTE = 60
+
+
+def _sender_errors(
+    workspace_id: uuid.UUID,
+    channel: str,
+    channel_account_id: uuid.UUID | None,
+    batch_size: int,
+    interval: int,
+) -> dict[str, str]:
+    """The chosen sender must be this workspace's, on the campaign's channel, and a personal
+    mailbox must be sent from slowly (mail providers lock mailboxes that send in bursts)."""
+    if channel_account_id is None:
+        return {}
+    account = (
+        ChannelAccount.objects.for_workspace(workspace_id)
+        .filter(pk=channel_account_id, channel=channel, status="active")
+        .first()
+    )
+    if account is None:
+        return {"channel_account_id": "invalid_value"}
+    if mailboxes.is_mailbox_account(account):
+        per_minute = batch_size * SECONDS_PER_MINUTE / max(interval, 1)
+        if per_minute > settings.CRM_MAILBOX_CAMPAIGN_PER_MINUTE:
+            return {"batch_size": "mailbox_rate"}
+    return {}
+
+
+def _launch_errors(campaign: Campaign) -> dict[str, str]:
+    if (
+        campaign.channel == Channel.EMAIL
+        and campaign.purpose == Purpose.MARKETING
+        and campaign.channel_account_id is None
+        and mailboxes.platform_needs_own_domain(campaign.workspace_id)
+    ):
+        return {"channel_account_id": "sending_domain_required"}
+    return {}
+
+
 def create(
     *,
     membership: Membership,
@@ -136,6 +178,8 @@ def create(
         else batch_interval_seconds
     )
     spec = audience or {}
+    if errors := _sender_errors(workspace_id, channel, channel_account_id, size, interval):
+        raise ValidationFailedError("invalid sender", errors=errors)
     _validate(
         workspace_id,
         name=name,
@@ -210,8 +254,17 @@ def update(
         "variant_subject": campaign.variant_subject,
         "variant_body": campaign.variant_body,
         "variant_percent": campaign.variant_percent,
+        "channel_account_id": campaign.channel_account_id,
         **data,
     }
+    if errors := _sender_errors(
+        membership.workspace_id,
+        values["channel"],
+        values["channel_account_id"],
+        values["batch_size"],
+        values["batch_interval_seconds"],
+    ):
+        raise ValidationFailedError("invalid sender", errors=errors)
     _validate(
         membership.workspace_id,
         name=values["name"],
@@ -312,6 +365,8 @@ def launch(
             raise NotFoundError("campaign not found")
         if campaign.status != CampaignStatus.DRAFT:
             raise ConflictError("already launched", errors={"campaign": "already_launched"})
+        if errors := _launch_errors(campaign):
+            raise ValidationFailedError("cannot launch", errors=errors)
         if scheduled_at is not None and scheduled_at > now:
             campaign.status, campaign.scheduled_at = CampaignStatus.SCHEDULED, scheduled_at
             campaign.save()
@@ -513,6 +568,107 @@ def process_batch(*, workspace_id: uuid.UUID, campaign_id: uuid.UUID) -> Campaig
 # ---- numbers ----------------------------------------------------------------------------------
 
 
+OUTCOMES = (
+    "sent",
+    "delivered",
+    "opened",
+    "clicked",
+    "bounced",
+    "complained",
+    "unsubscribed",
+    "failed",
+    "blocked",
+    "pending",
+)
+BOUNCED = "bounced"
+DELIVERED_STATES = frozenset({"delivered", "read"})
+
+
+@dataclass(frozen=True)
+class Person:
+    contact_id: uuid.UUID
+    name: str
+    address: str
+    variant: str
+    status: str
+    reason: str
+    outcomes: tuple[str, ...]
+    processed_at: datetime | None
+
+
+def _people(campaign: Campaign) -> list[Person]:
+    """Every recipient with what happened to their message, newest processed first."""
+    workspace_id = campaign.workspace_id
+    rows = list(
+        CampaignRecipient.objects.filter(campaign=campaign)
+        .select_related("contact", "message")
+        .order_by("-processed_at", "pk")
+    )
+    sent_ids = [r.message_id for r in rows if r.status == RecipientStatus.SENT and r.message_id]
+    opened = tracking.opened_messages(workspace_id, sent_ids)
+    clicked = tracking.clicked_messages(workspace_id, sent_ids)
+    complained = consent.complained_messages(workspace_id, sent_ids)
+    opt_outs = (
+        consent.marketing_opt_outs_since(
+            workspace_id, [r.contact_id for r in rows], campaign.channel, campaign.started_at
+        )
+        if campaign.started_at
+        else {}
+    )
+    people = []
+    for r in rows:
+        found: list[str] = []
+        if r.status == RecipientStatus.SENT and r.message is not None:
+            found.append("sent")
+            if r.message.status in DELIVERED_STATES:
+                found.append("delivered")
+            if r.message.status == "failed":
+                found.append(BOUNCED if r.message.error_code == BOUNCED else "failed")
+            if r.message_id in opened:
+                found.append("opened")
+            if r.message_id in clicked:
+                found.append("clicked")
+            if str(r.message_id) in complained:
+                found.append("complained")
+            moment = opt_outs.get(r.contact_id)
+            if moment is not None and r.processed_at is not None and moment >= r.processed_at:
+                found.append("unsubscribed")
+        elif r.status in (RecipientStatus.BLOCKED, RecipientStatus.SKIPPED):
+            found.append("blocked")
+        else:
+            found.append("pending")
+        contact = r.contact
+        address = contact.email if campaign.channel == Channel.EMAIL else contact.phone
+        people.append(
+            Person(
+                contact_id=r.contact_id,
+                name=contact.full_name,
+                address=address,
+                variant=r.variant,
+                status=r.status,
+                reason=r.reason,
+                outcomes=tuple(found),
+                processed_at=r.processed_at,
+            )
+        )
+    return people
+
+
+def people(
+    workspace_id: uuid.UUID, campaign_id: uuid.UUID, *, outcome: str = "", q: str = ""
+) -> list[Person]:
+    """The recipients behind one number of the report (all when ``outcome`` is empty)."""
+    if outcome and outcome not in OUTCOMES:
+        raise ValidationFailedError("invalid outcome", errors={"outcome": "invalid_value"})
+    rows = _people(get(workspace_id, campaign_id))
+    if outcome:
+        rows = [p for p in rows if outcome in p.outcomes]
+    needle = q.strip().lower()
+    if needle:
+        rows = [p for p in rows if needle in p.name.lower() or needle in p.address.lower()]
+    return rows
+
+
 def stats(workspace_id: uuid.UUID, campaign_id: uuid.UUID) -> dict[str, Any]:
     campaign = get(workspace_id, campaign_id)
     rows = CampaignRecipient.objects.filter(campaign=campaign)
@@ -522,11 +678,14 @@ def stats(workspace_id: uuid.UUID, campaign_id: uuid.UUID) -> dict[str, Any]:
     delivery = Counter(
         Message.objects.filter(pk__in=list(message_ids)).values_list("status", flat=True)
     )
+    # Each person counts once per outcome (an email opened twice is one open).
+    counted = Counter(o for person in _people(campaign) for o in person.outcomes)
     return {
         "total": sum(by_status.values()),
         "recipients": {s: by_status.get(s, 0) for s in RecipientStatus.values},
         "blocked_reasons": dict(blocked),
         "delivery": dict(delivery),
+        "outcomes": {name: counted.get(name, 0) for name in OUTCOMES},
         "variants": _variant_stats(campaign, rows),
     }
 

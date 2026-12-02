@@ -168,6 +168,16 @@ def _plan_limit(c: Check) -> str:
     return Block.LIMIT_REACHED if used >= cap else ""
 
 
+def _platform_domain(c: Check) -> str:
+    """Marketing mail through the platform leaves only from the workspace's own verified domain:
+    on a shared domain one workspace's complaints would send everyone's mail to spam."""
+    if c.channel != Channel.EMAIL or c.purpose != Purpose.MARKETING or c.channel_account_id:
+        return ""
+    return (
+        Block.SENDING_DOMAIN_REQUIRED if mailboxes.platform_needs_own_domain(c.workspace_id) else ""
+    )
+
+
 def _money(c: Check) -> str:
     """Prepaid wallets must cover the message; an optional daily cap limits spend."""
     country = rating.country_of(c.contact.phone, c.contact.country)
@@ -213,6 +223,7 @@ CHECKS: tuple[Callable[[Check], str], ...] = (
     _channel_and_body,
     _mailbox,
     _sender_domain,
+    _platform_domain,
     _address,
     _suppressed,
     _consent,

@@ -94,7 +94,7 @@ def test_saving_keeps_the_key_sealed_and_never_returns_it(admin):
         "api_key_set": True,
         "webhook_key_set": False,
         "webhook_url": body["webhook_url"],
-        "webhook_events": ["permanent_fail", "complained"],
+        "webhook_events": ["delivered", "permanent_fail", "complained"],
     }
     assert body["webhook_url"].endswith("/api/v1/crm-public/mailgun/events")
     assert KEY not in response.content.decode() and KEY not in admin.get(URL).content.decode()

@@ -15,14 +15,14 @@ from ninja import Router, Schema
 
 from core.errors import NotFoundError, ValidationFailedError
 from crm.common.normalize import InvalidValueError, normalise_email
-from crm.mailboxes import mailgun, platform_config
+from crm.mailboxes import mailgun, mailgun_domains, mailgun_events, platform_config
 from identity.authentication import EnrolledSessionAuth
 from identity.models import User
 
 router = Router(tags=["platform"], auth=EnrolledSessionAuth())
-MAILGUN_EVENTS_PATH = "/api/v1/crm-public/mailgun/events"
-# The Mailgun webhook types to point at that address ("Permanent Failure" and "Spam Complaint").
-MAILGUN_EVENTS = ("permanent_fail", "complained")
+# The Mailgun webhook types to point at the events address of the platform's own domain;
+# workspace domains get theirs set automatically when they are verified.
+MAILGUN_EVENTS = mailgun_domains.WEBHOOK_KINDS
 # The wording of the test message lives here because only a platform administrator ever sees it.
 TEST_SUBJECT = "Mailgun test from the platform panel"
 TEST_BODY = "This message confirms that the platform can send email through Mailgun."
@@ -146,7 +146,7 @@ def _mailgun_out() -> MailgunOut:
         from_name=config.from_name,
         api_key_set=mailgun.key_is_set(),
         webhook_key_set=bool(mailgun.webhook_key()),
-        webhook_url=f"{settings.PUBLIC_BASE_URL.rstrip('/')}{MAILGUN_EVENTS_PATH}",
+        webhook_url=f"{settings.PUBLIC_BASE_URL.rstrip('/')}{mailgun_events.EVENTS_PATH}",
         webhook_events=list(MAILGUN_EVENTS),
     )
 

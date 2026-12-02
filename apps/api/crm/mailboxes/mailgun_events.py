@@ -1,5 +1,5 @@
-"""Mailgun's event webhooks for mail sent through the platform account: hard bounces and spam
-complaints go to the workspace that sent the message.
+"""Mailgun's event webhooks for mail sent through the platform account: deliveries, hard bounces
+and spam complaints go to the workspace that sent the message.
 
 Each message carries the workspace in ``X-Mailgun-Variables`` (set when it is sent), and Mailgun
 signs every event with the webhook signing key saved in the platform panel.
@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import time
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from django.conf import settings
@@ -18,9 +19,12 @@ from django.conf import settings
 from core import tenancy
 from core.errors import PermissionDeniedError
 from crm.consent.models import Channel
+from crm.inbox import services as inbox
 from crm.mailboxes import mailgun
 from crm.sending import services as sending
 
+EVENTS_PATH = "/api/v1/crm-public/mailgun/events"
+DELIVERED = "delivered"
 FAILED = "failed"
 COMPLAINED = "complained"
 PERMANENT = "permanent"
@@ -49,6 +53,13 @@ def _message_ids(data: dict[str, Any]) -> list[str]:
     return [f"<{bare}>", bare] if bare else []
 
 
+def _moment(data: dict[str, Any]) -> datetime:
+    try:
+        return datetime.fromtimestamp(float(data.get("timestamp", "")), tz=UTC)
+    except TypeError, ValueError:
+        return datetime.now(UTC)
+
+
 def handle(payload: dict[str, Any]) -> str:
     """Apply one event. Returns what was done ("" when the event is not ours to act on)."""
     _verify(payload.get("signature") or {})
@@ -61,7 +72,17 @@ def handle(payload: dict[str, Any]) -> str:
         return ""
     with tenancy.use_workspace(workspace_id):
         for provider_id in _message_ids(data):
-            if event == FAILED and data.get("severity") == PERMANENT:
+            if event == DELIVERED:
+                found = inbox.apply_status(
+                    workspace_id=workspace_id,
+                    channel=Channel.EMAIL,
+                    provider_message_id=provider_id,
+                    status="delivered",
+                    provider_ts=_moment(data),
+                )
+                if found is not None:
+                    return "delivered"
+            elif event == FAILED and data.get("severity") == PERMANENT:
                 found = sending.record_bounce(
                     workspace_id=workspace_id,
                     channel=Channel.EMAIL,
