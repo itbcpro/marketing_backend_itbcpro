@@ -160,7 +160,7 @@ def test_adding_and_verifying_a_domain_then_sending_from_it(workspace, platform_
         workspace_id=workspace.pk, actor=ACTOR, domain="Mail.Acme.test", local_part="News"
     )
     assert (row.domain, row.local_part, row.status) == ("mail.acme.test", "news", "pending")
-    assert {r["kind"] for r in row.records} == {"TXT", "MX"}
+    assert {r["kind"] for r in row.records} == {"TXT"}  # never MX: inbound mail stays put
     assert sending_domains.verified_sender(workspace.pk) is None
     fake.active = True
     row = sending_domains.check(workspace_id=workspace.pk)
@@ -241,3 +241,20 @@ def test_api_for_channel_managers_and_per_workspace(workspace, owner, platform_m
     other = create_workspace(name="Other Co", owner=owner)
     theirs = client.get(URL, HTTP_X_WORKSPACE_ID=str(other.pk)).json()
     assert theirs == {"domain": None, "required": True}
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_key_that_may_not_manage_domains_is_explained(
+    workspace, platform_mailgun, monkeypatch, status
+):
+    monkeypatch.setattr(
+        http,
+        "client",
+        lambda: httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(status))),
+    )
+    with pytest.raises(ValidationFailedError) as caught:
+        sending_domains.add(
+            workspace_id=workspace.pk, actor=ACTOR, domain="acme.test", local_part="a"
+        )
+    assert caught.value.params["errors"] == {"domain": "mailgun_domains_refused"}
+    assert not SendingDomain.objects.exists()

@@ -56,8 +56,10 @@ def _call(
     except httpx.HTTPError as exc:
         raise mailgun.MailgunError("email_unavailable", retryable=True) from exc
     status = response.status_code
+    # A key that sends mail but may not manage domains (a domain sending key) is refused here,
+    # as is an account whose plan allows no more domains. Both need the administrator.
     if status in {httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN}:
-        raise mailgun.MailgunError("mailgun_unauthorised", retryable=False)
+        raise mailgun.MailgunError("mailgun_domains_refused", retryable=False)
     if status == TOO_MANY or status >= SERVER_ERROR:
         raise mailgun.MailgunError("email_unavailable", retryable=True)
     return response
@@ -72,10 +74,9 @@ def _state(body: dict[str, Any]) -> DomainState:
             priority=str(r.get("priority", "") or ""),
             valid=str(r.get("valid", "")) == "valid",
         )
-        for r in [
-            *(body.get("sending_dns_records") or []),
-            *(body.get("receiving_dns_records") or []),
-        ]
+        # Only the sending records: receiving (MX) records would take over the domain's inbound
+        # mail, and campaigns never need them.
+        for r in body.get("sending_dns_records") or []
     ]
     domain = body.get("domain") or {}
     return DomainState(active=str(domain.get("state", "")) == ACTIVE, records=records)
