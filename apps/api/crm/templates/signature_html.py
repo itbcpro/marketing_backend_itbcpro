@@ -10,6 +10,8 @@ import re
 from html import escape
 from html.parser import HTMLParser
 
+from crm.fields import templating
+
 VOID = frozenset({"br", "hr", "img"})
 TAGS = VOID | frozenset(
     (  # noqa: SIM905 - one readable line beats thirty
@@ -57,6 +59,9 @@ def _attribute(name: str, value: str) -> str:
     if name in ("href", "src"):
         allowed = LINK_SCHEMES if name == "href" else IMAGE_SCHEMES
         url = value.strip()
+        # A link may be one merge field; it is checked again once the value is filled in.
+        if name == "href" and templating.PATTERN.fullmatch(url):
+            return url
         return url if url.lower().startswith(allowed) else ""
     return value
 

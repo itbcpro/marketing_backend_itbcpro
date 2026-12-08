@@ -48,6 +48,8 @@ def _content(workspace_id: uuid.UUID, message: Message, contact_id: uuid.UUID) -
     """The text and, for a tracked or designed email, the HTML to send."""
     if message.channel != Channel.EMAIL:
         return message.body, ""
+    if composed := str(message.options.get("body_html") or ""):
+        return message.body, composed  # a designed message arrives complete
     design = str(message.options.get("signature_html") or "")
     signature = f"\n\n{message.options.get('signature_text', '')}" if design else ""
     written = message.body.removesuffix(signature) if signature else message.body

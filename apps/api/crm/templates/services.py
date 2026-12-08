@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from html import escape
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -18,7 +19,7 @@ from crm.fields import services as fields
 from crm.fields import templating
 from crm.pipelines import services as pipelines
 from crm.sending import unsubscribe
-from crm.templates import signature_images, signatures
+from crm.templates import signature_html, signature_images, signatures
 from crm.templates.models import EmailSignature, MessageTemplate, TemplateKind
 
 NAME_LIMIT = 120
@@ -53,6 +54,7 @@ MICROS = 1_000_000
 # Message options read at delivery (see crm.sending.delivery).
 SIGNATURE_HTML = "signature_html"
 SIGNATURE_TEXT = "signature_text"
+MESSAGE_HTML = "body_html"  # the whole designed email, signature included
 SYSTEM_KEYS = ("unsubscribe_url",)
 NAMESPACES = ("contact", "company", "workspace_values", "system", OPPORTUNITY)
 
@@ -179,12 +181,25 @@ def render_text(
     body: str,
     opportunity_id: uuid.UUID | None = None,
     signature_id: uuid.UUID | None = None,
+    html: str = "",
 ) -> Rendered:
-    """Fill the merge fields for one recipient and put the chosen signature underneath."""
+    """Fill the merge fields for one recipient and put the chosen signature underneath.
+
+    ``html`` is a designed message: it replaces ``body``, which is then derived from it.
+    """
     context = build_context(workspace_id, contact_id)
     if opportunity_id is not None:
         context[OPPORTUNITY] = _deal_context(workspace_id, contact_id, opportunity_id)
-    text, options = _signed(workspace_id, templating.render(body, context), context, signature_id)
+    page, written = "", templating.render(body, context)
+    if html:
+        safe = signature_html.clean(html)[0]
+        # Cleaned again after filling: a link taken from a field must still be a safe one.
+        page, written = signature_html.clean(templating.render(safe, context, html=True))
+    text, options = _signed(workspace_id, written, context, signature_id)
+    if page:
+        plain = text.removeprefix(written.rstrip()).strip()
+        sign_off = options.get(SIGNATURE_HTML) or escape(plain).replace("\n", "<br>")
+        options = {MESSAGE_HTML: f"{page}<br><br>{sign_off}" if sign_off else page}
     return Rendered(templating.render(subject, context), text, options)
 
 

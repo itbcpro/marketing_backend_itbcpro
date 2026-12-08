@@ -75,7 +75,7 @@ def _email_errors(workspace_id: uuid.UUID, cfg: SendMessage.Config) -> dict[str,
     """What is wrong with the copies, sender and signature of a send step."""
     errors: dict[str, str] = {}
     email = cfg.channel == Channel.EMAIL
-    for name in ("cc", "channel_account_id", "signature_id"):
+    for name in ("cc", "channel_account_id", "signature_id", "html"):
         if getattr(cfg, name) and not email:
             errors[name] = "email_only"
     if email and cfg.cc:
@@ -106,6 +106,8 @@ class SendMessage(Action):
     class Config(_Strict):
         channel: str
         body: str = ""
+        # Email only: a designed message, used instead of ``body``.
+        html: str = Field(default="", max_length=templates.BODY_LIMIT)
         subject: str = ""
         template_id: uuid.UUID | None = None
         purpose: Literal["transactional", "marketing"] = "transactional"
@@ -125,7 +127,9 @@ class SendMessage(Action):
                 templates.get(workspace_id, cfg.template_id)
             except NotFoundError:
                 errors["template_id"] = "unknown_template"
-        elif unknown := templates.check_references(workspace_id, cfg.subject, cfg.body, deal=deal):
+        elif unknown := templates.check_references(
+            workspace_id, cfg.subject, cfg.body, cfg.html, deal=deal
+        ):
             errors["body"] = f"unknown_merge_field: {', '.join(sorted(unknown))}"
         return errors
 
@@ -144,6 +148,7 @@ class SendMessage(Action):
             body=body,
             opportunity_id=uuid.UUID(deal) if deal else None,
             signature_id=cfg.signature_id if email else None,
+            html=cfg.html if email and not cfg.template_id else "",
         )
         outcome = sending.send(
             workspace_id=ctx.workspace_id,

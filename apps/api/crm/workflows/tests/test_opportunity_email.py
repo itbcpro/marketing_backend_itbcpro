@@ -315,3 +315,46 @@ def test_campaigns_take_only_their_own_signature(workspace, owner):
     made = api(admin, "post", "/campaigns", workspace, {**draft, "signature_id": mine})
     assert made.status_code == 201, made.content
     assert made.json()["signature_id"] == mine
+
+
+def test_a_designed_message_is_cleaned_filled_and_sent(workspace, person, pipeline, fake_email):
+    design = (
+        "<div>Hi <b>{{contact.first_name}}</b><script>alert(1)</script></div>"
+        '<a href="https://book.example.test" style="padding: 8px">Book Appointment</a>'
+    )
+    publish(workspace, flow(workspace, pipeline.pk, subject="Hello", body="", html=design))
+    new_deal(workspace, person, pipeline)
+    run_all()
+    message = Message.objects.for_workspace(workspace.pk).get()
+    page = message.options["body_html"]
+    assert "script" not in page and "alert" not in page
+    assert f"<b>{person.first_name}</b>" in page
+    assert 'href="https://book.example.test"' in page
+    assert "Book Appointment (https://book.example.test)" in message.body
+    assert "<" not in message.body
+
+
+def test_a_link_taken_from_a_field_must_still_be_safe(workspace, person):
+    contacts.update_contact(
+        workspace_id=workspace.pk,
+        actor=Actor.system("test"),
+        contact_id=person.pk,
+        data={"first_name": "javascript:alert(1)"},
+    )
+    rendered = templates.render_text(
+        workspace.pk,
+        person.pk,
+        subject="",
+        body="",
+        html='<a href="{{contact.first_name}}">Book</a>',
+    )
+    assert "javascript" not in rendered.options["body_html"]
+
+
+def test_a_designed_message_is_email_only_and_checks_fields(workspace, pipeline):
+    for config in (
+        {"channel": "sms", "html": "<b>x</b>"},
+        {"html": "<b>{{contact.nope}}</b>"},
+    ):
+        with pytest.raises(ValidationFailedError):
+            publish(workspace, flow(workspace, pipeline.pk, **config))
