@@ -30,6 +30,7 @@ from crm.inbox.models import ChannelAccount, Conversation, Direction, Message, M
 from crm.mailboxes import services as mailboxes
 from crm.plans import services as plans
 from crm.sending import domains, registry, suppression
+from crm.sending.models import SuppressionReason
 from crm.sending.rules import ADDRESS_IDENTITY, REPLY_WINDOWS, TAG_WINDOWS, Block
 from crm.sending.tasks import deliver
 from crm.usage import rating
@@ -142,10 +143,25 @@ def _address(c: Check) -> str:
     return "" if found else Block.NO_ADDRESS
 
 
-def _suppressed(c: Check) -> str:
+def _listed(c: Check) -> str:
     address = contacts.identity_value(c.workspace_id, c.contact.pk, ADDRESS_IDENTITY[c.channel])
-    listed = suppression.is_suppressed(c.workspace_id, c.channel, address)
-    return Block.SUPPRESSED if listed else ""
+    return suppression.reason_for(c.workspace_id, c.channel, address)
+
+
+def _suppressed(c: Check) -> str:
+    listed = _listed(c)
+    return Block.SUPPRESSED if listed and listed != SuppressionReason.UNSUBSCRIBED else ""
+
+
+def _unsubscribed(c: Check) -> str:
+    """After an unsubscribe only a person writing a service email by hand may still reach them."""
+    if c.actor.type == ActorType.HUMAN and c.purpose == Purpose.TRANSACTIONAL:
+        return ""
+    refused = _listed(c) == SuppressionReason.UNSUBSCRIBED or (
+        c.channel == Channel.EMAIL
+        and consent.has_opted_out(c.workspace_id, c.contact.pk, c.channel)
+    )
+    return Block.UNSUBSCRIBED if refused else ""
 
 
 def _consent(c: Check) -> str:
@@ -259,6 +275,7 @@ CHECKS: tuple[Callable[[Check], str], ...] = (
     _address,
     _suppressed,
     _consent,
+    _unsubscribed,
     _window,
     _plan_limit,
     _money,

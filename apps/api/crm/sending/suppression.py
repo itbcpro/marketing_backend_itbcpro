@@ -8,6 +8,7 @@ from audit.actors import Actor
 from audit.services import record_event
 from core.errors import NotFoundError, ValidationFailedError
 from crm.common.normalize import InvalidValueError, normalise_email
+from crm.contacts.models import Contact
 from crm.sending.models import Suppression, SuppressionReason
 
 EMAIL = "email"
@@ -53,14 +54,33 @@ def suppress(
     return row, created
 
 
-def is_suppressed(workspace_id: uuid.UUID, channel: str, address: str) -> bool:
-    return (
+def reason_for(workspace_id: uuid.UUID, channel: str, address: str) -> str:
+    """Why the address is listed, or an empty string when it is not."""
+    row = (
         Suppression.objects.for_workspace(workspace_id)
         .filter(
             channel=channel,
             address=address.strip().lower() if channel == EMAIL else address.strip(),
         )
-        .exists()
+        .first()
+    )
+    return row.reason if row else ""
+
+
+def is_suppressed(workspace_id: uuid.UUID, channel: str, address: str) -> bool:
+    return bool(reason_for(workspace_id, channel, address))
+
+
+def block_on_opt_out(contact: Contact, actor: Actor, channel: str) -> None:
+    """List the address itself, so the opt-out outlives the contact record it was made on."""
+    if channel != EMAIL or not contact.email:
+        return
+    suppress(
+        workspace_id=contact.workspace_id,
+        actor=actor,
+        channel=EMAIL,
+        address=contact.email,
+        reason=SuppressionReason.UNSUBSCRIBED,
     )
 
 

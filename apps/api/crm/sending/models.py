@@ -12,10 +12,11 @@ class SuppressionReason(models.TextChoices):
     HARD_BOUNCE = "hard_bounce"
     COMPLAINT = "complaint"
     MANUAL = "manual"
+    UNSUBSCRIBED = "unsubscribed"
 
 
 class Suppression(TenantModel):
-    """A suppressed address on one channel. Hard bounces and spam complaints land here."""
+    """A suppressed address on one channel: bounces, complaints and unsubscribes land here."""
 
     channel = models.CharField(max_length=20)
     address = models.CharField(max_length=254)

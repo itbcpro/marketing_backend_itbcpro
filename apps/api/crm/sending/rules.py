@@ -39,6 +39,7 @@ class Block:
     WINDOW_CLOSED = "window_closed"
     LIMIT_REACHED = "limit_reached"
     SUPPRESSED = "suppressed"
+    UNSUBSCRIBED = "unsubscribed"
     DOMAIN_UNVERIFIED = "domain_unverified"
     INSUFFICIENT_FUNDS = "insufficient_funds"
     SPEND_CAP = "spend_cap_reached"

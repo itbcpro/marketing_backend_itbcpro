@@ -13,8 +13,11 @@ class CrmSendingConfig(AppConfig):
         from crm.channels.meta_channels import MetaMessengerAdapter, MetaWhatsAppAdapter
         from crm.channels.twilio_sms import TwilioSmsAdapter
         from crm.channels.twilio_voice import TwilioVoiceAdapter
+        from crm.consent import services as consent
         from crm.consent.models import Channel
-        from crm.sending import registry
+        from crm.sending import registry, suppression
+
+        consent.on_opt_out(suppression.block_on_opt_out)
 
         registry.register(Channel.EMAIL, default_email_adapter)
         registry.register_account_adapter("mailbox", MailboxAdapter)

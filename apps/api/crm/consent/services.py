@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -27,10 +28,20 @@ from crm.consent.models import (
 )
 from crm.consent.profiles import LawProfile, QuietHours, get_profile
 from crm.contacts import services as contacts
+from crm.contacts.models import Contact
 from crm.events.publisher import publish
 from workspaces.models import Workspace
 
 PURPOSES = tuple(Purpose.values)
+
+OptOutListener = Callable[[Contact, Actor, str], None]
+_opt_out_listeners: list[OptOutListener] = []
+
+
+def on_opt_out(listener: OptOutListener) -> None:
+    """Call ``listener(contact, actor, channel)`` for every opt-out, in the same transaction."""
+    if listener not in _opt_out_listeners:
+        _opt_out_listeners.append(listener)
 
 
 class Reason:
@@ -119,6 +130,9 @@ def record(
         state.status, state.expires_at = status, expires_at
         state.last_event, state.changed_at = entry, entry.occurred_at
         state.save()
+        if status == Status.OPTED_OUT:
+            for listener in _opt_out_listeners:
+                listener(contact, actor, channel)
         if previous != status:
             record_event(
                 action="crm.consent.changed",
@@ -163,6 +177,15 @@ def do_not_disturb(*, workspace_id: uuid.UUID, actor: Actor, contact_id: uuid.UU
                     evidence={"do_not_disturb": True},
                 )
     return len(Channel.values) * len(Purpose.values)
+
+
+def has_opted_out(workspace_id: uuid.UUID, contact_id: uuid.UUID, channel: str) -> bool:
+    """Whether the contact refused anything on this channel, whatever the purpose."""
+    return (
+        ConsentState.objects.for_workspace(workspace_id)
+        .filter(contact_id=contact_id, channel=channel, status=Status.OPTED_OUT)
+        .exists()
+    )
 
 
 def states_of(workspace_id: uuid.UUID, contact_id: uuid.UUID) -> list[ConsentState]:

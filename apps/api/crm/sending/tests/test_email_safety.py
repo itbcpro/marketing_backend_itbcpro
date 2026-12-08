@@ -85,7 +85,18 @@ def test_the_link_shows_a_masked_address_and_posting_unsubscribes(workspace, per
     )  # repeating is fine
     assert client.get(f"/api/v1/crm-public/unsubscribe/{token}").json()["unsubscribed"] is True
     assert send(workspace, person, purpose="marketing").reason == "opted_out"
-    assert send(workspace, person, purpose="transactional").blocked is False  # only marketing stops
+    # Automation stops altogether; only a person may still write a service email by hand.
+    assert send(workspace, person, purpose="transactional").reason == "unsubscribed"
+    by_hand = gateway.send(
+        workspace_id=workspace.pk,
+        actor=Actor.human(make_user("staff@example.com").pk),
+        contact_id=person.pk,
+        channel="email",
+        body="Your receipt",
+        subject="Receipt",
+        own_mailbox=False,
+    )
+    assert by_hand.blocked is False
     rows = [e for e in consent.history(workspace.pk, person.pk) if e.source == "link"]
     assert len(rows) == 1 and rows[0].evidence == {"via": "unsubscribe_link"}
 
