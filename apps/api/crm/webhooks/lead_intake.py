@@ -30,6 +30,7 @@ from workspaces.models import Membership
 ACTOR = Actor.system("lead_intake")
 MICROS = 1_000_000
 SOURCE_LIMIT = 100
+DEAL_NAME_LIMIT = 200
 PRIORITIES = ("low", "normal", "high")
 ALIASES = {
     "firstname": "first_name",
@@ -157,6 +158,16 @@ def _store_custom(
         else:
             left.append((label, raw))
     return left
+
+
+def _mirrored(data: dict[str, Any]) -> list[tuple[str, Any]]:
+    """Standard fields as sent, so a custom field of the same name (``province``) gets them too."""
+    return [(str(k), v) for k, v in data.items() if ALIASES.get(_key(str(k))) and _shown(v)]
+
+
+def _stored(sent: list[tuple[str, Any]], left: list[tuple[str, Any]]) -> list[tuple[str, Any]]:
+    """The pairs of ``sent`` that were stored, that is, not among those ``left``."""
+    return [pair for pair in sent if pair not in left]
 
 
 def _set_value(
@@ -304,7 +315,8 @@ def handle(endpoint: WebhookEndpoint, body: bytes) -> None:
 
 def _handle(endpoint: WebhookEndpoint, body: bytes) -> None:
     workspace_id, config = endpoint.workspace_id, endpoint.config
-    fields, extra = _fields(parse_payload(body))
+    data = parse_payload(body)
+    fields, extra = _fields(data)
     identity, bad_phone = _identity(workspace_id, fields)
     if not identity:
         raise ValidationFailedError("invalid lead", errors={"email": "email_or_phone_required"})
@@ -313,7 +325,10 @@ def _handle(endpoint: WebhookEndpoint, body: bytes) -> None:
     )
     stage = _stage(workspace_id, fields, config)  # before any write: a bad pipeline fails whole
     contact, _ = _contact(workspace_id, fields, identity, config, owner)
-    if not _fill_website(workspace_id, contact, fields.get("website", "")):
+    mirrored = _mirrored(data)
+    unstored = _store_custom(workspace_id, ObjectType.CONTACT, contact.pk, mirrored)
+    kept = any(_key(label) == "website" for label, _ in _stored(mirrored, unstored))
+    if not _fill_website(workspace_id, contact, fields.get("website", "")) and not kept:
         extra += [("website", fields["website"])] if fields.get("website") else []
     tags = [
         *config.get("tags", []),
@@ -333,9 +348,24 @@ def _handle(endpoint: WebhookEndpoint, body: bytes) -> None:
         who = fields.get("name") or " ".join(
             x for x in (fields.get("first_name"), fields.get("last_name")) if x
         )
-        name = fields.get("deal_name") or who or identity.get("email") or identity["phone"]
-        deal = pipelines.find_deal(
-            workspace_id, contact_id=contact.pk, pipeline_id=stage.pipeline_id, name=name
+        person = who or identity.get("email") or identity["phone"]
+        titled = f"{fields['company']} — {person}" if fields.get("company") else person
+        name = fields.get("deal_name") or titled[:DEAL_NAME_LIMIT]
+        # A repeat must also find a deal created before the company was part of the name.
+        deal = next(
+            filter(
+                None,
+                (
+                    pipelines.find_deal(
+                        workspace_id,
+                        contact_id=contact.pk,
+                        pipeline_id=stage.pipeline_id,
+                        name=candidate,
+                    )
+                    for candidate in dict.fromkeys((name, person))
+                ),
+            ),
+            None,
         )
         if deal is None:
             deal = pipelines.create_opportunity(

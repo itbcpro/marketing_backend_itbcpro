@@ -76,7 +76,7 @@ def test_a_lead_becomes_a_contact_a_deal_a_note_and_tags(workspace, owner, sourc
     assert contacts.tag_names_of([contact.pk])[contact.pk] == ["bark"]
     deal = pipelines.list_opportunities(workspace.pk).get(contact_id=contact.pk)
     assert deal.stage.name == "New Lead" and deal.assigned_to_id == owner.pk
-    assert deal.source == "Bark" and deal.name == "Jay"
+    assert deal.source == "Bark" and deal.name == "Remedy Co — Jay"
     note = Note.objects.get(contact_id=contact.pk, opportunity_id=deal.pk)
     assert "What type of website" in note.body and "Budget: Less than $500" in note.body
 
@@ -219,3 +219,35 @@ def test_custom_fields_priority_segment_website_and_tag_lists_are_stored(workspa
     assert custom.get_values(workspace.pk, "contact", [contact.pk])[contact.pk]["score"] == "80"
     bodies = " ".join(Note.objects.filter(contact_id=contact.pk).values_list("body", flat=True))
     assert "score: 5" in bodies and "priority: urgent" in bodies
+
+
+def test_custom_fields_named_like_standard_ones_are_filled_too(workspace, source):
+    for key in ("province", "website"):
+        custom.create_definition(
+            workspace_id=workspace.pk,
+            actor=SYSTEM,
+            object_type="contact",
+            key=key,
+            label=key,
+            field_type="text",
+        )
+    lead = {
+        "email": "jay@example.com",
+        "company": "Remedy Co",
+        "province": "BC",
+        "website": "https://remedy.example",
+    }
+    assert post(source, lead).status_code == 202
+    contact = contacts.find_contact(workspace.pk, "email", "jay@example.com")
+    assert contact.state == "BC" and contact.company.website == "https://remedy.example"
+    assert custom.get_values(workspace.pk, "contact", [contact.pk])[contact.pk] == {
+        "province": "BC",
+        "website": "https://remedy.example",
+    }
+    assert not Note.objects.filter(contact_id=contact.pk).exists()
+
+
+def test_a_repeat_finds_the_deal_named_before_the_company_was_added(workspace, source):
+    post(source, {"email": "jay@example.com", "name": "Jay"})
+    post(source, {"email": "jay@example.com", "name": "Jay", "company": "Remedy Co"})
+    assert pipelines.list_opportunities(workspace.pk).get().name == "Jay"
