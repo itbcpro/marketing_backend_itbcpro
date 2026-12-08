@@ -3,7 +3,9 @@
 The body is JSON or a form. Field names are forgiving (``email``, ``Email``, ``Phone Number``...).
 Where the lead goes comes from the endpoint's ``config`` (pipeline stage, owner, tags, source); a
 field in the request (``pipeline``, ``stage``, ``owner``) overrides it. A person who is already a
-contact is not overwritten: they only gain tags, a note and, when asked, a deal.
+contact is not overwritten: they only gain tags, a note, empty custom fields and, when asked, a
+deal. A field named like a custom field of the contact or the deal is stored there; anything else
+unknown, or a value the field refuses, goes into the note.
 """
 
 from __future__ import annotations
@@ -19,6 +21,8 @@ from audit.actors import Actor
 from core.errors import ConflictError, NotFoundError, ValidationFailedError
 from crm.activity import services as activity
 from crm.contacts import services as contacts
+from crm.fields import services as fields_service
+from crm.fields.models import ObjectType
 from crm.pipelines import services as pipelines
 from crm.webhooks.models import WebhookEndpoint
 from workspaces.models import Membership
@@ -26,6 +30,7 @@ from workspaces.models import Membership
 ACTOR = Actor.system("lead_intake")
 MICROS = 1_000_000
 SOURCE_LIMIT = 100
+PRIORITIES = ("low", "normal", "high")
 ALIASES = {
     "firstname": "first_name",
     "lastname": "last_name",
@@ -50,6 +55,9 @@ ALIASES = {
     "businessname": "company",
     "tags": "tags",
     "tag": "tags",
+    "segment": "segment",
+    "website": "website",
+    "priority": "priority",
     "source": "source",
     "notes": "notes",
     "note": "notes",
@@ -98,19 +106,91 @@ def _text(value: Any) -> str:
     return " ".join(str(value).split())
 
 
-def _fields(data: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
-    """Known fields by their canonical name, and "label: value" lines for everything else."""
+def _fields(data: dict[str, Any]) -> tuple[dict[str, str], list[tuple[str, Any]]]:
+    """Known fields by their canonical name, and (label, value) pairs for everything else."""
     known: dict[str, str] = {}
-    extra: list[str] = []
+    extra: list[tuple[str, Any]] = []
     for label, raw in data.items():
         canonical = ALIASES.get(_key(str(label)))
-        if isinstance(raw, dict):  # a nested ``extra`` object: each entry is one line
-            extra.extend(f"{k}: {_text(v)}" for k, v in raw.items() if _text(v))
+        if isinstance(raw, dict):  # a nested ``extra`` object: each entry counts on its own
+            extra.extend((str(k), v) for k, v in raw.items() if _shown(v))
+        elif canonical == "tags" and isinstance(raw, list):
+            if _shown(raw):
+                known.setdefault(canonical, ",".join(_text(v) for v in raw))
         elif canonical and _text(raw) and canonical not in known:
             known[canonical] = str(raw).strip() if canonical == "notes" else _text(raw)
-        elif not canonical and _text(raw):
-            extra.append(f"{label}: {_text(raw)}")
+        elif not canonical and _shown(raw):
+            extra.append((str(label), raw))
     return known, extra
+
+
+def _shown(value: Any) -> str:
+    """A value as note text; a list reads as comma separated."""
+    if isinstance(value, list):
+        return ", ".join(t for t in (_text(v) for v in value) if t)
+    return _text(value)
+
+
+def _store_custom(
+    workspace_id: uuid.UUID,
+    object_type: str,
+    record_id: uuid.UUID,
+    pairs: list[tuple[str, Any]],
+) -> list[tuple[str, Any]]:
+    """Put each pair that names a custom field into it, never over an existing value.
+
+    Returns the pairs that were not stored, so the caller can keep them in the note.
+    """
+    keys = {_key(d.key): d.key for d in fields_service.list_definitions(workspace_id, object_type)}
+    current = fields_service.get_values(workspace_id, object_type, [record_id]).get(record_id, {})
+    left: list[tuple[str, Any]] = []
+    for label, raw in pairs:
+        key = keys.get(_key(label))
+        if key is None or key in current:
+            left.append((label, raw))
+            continue
+        # A tool may send 80 where the field is text, so the written form is the second try.
+        if any(
+            _set_value(workspace_id, object_type, record_id, key, v) for v in (raw, _shown(raw))
+        ):
+            current[key] = raw
+        else:
+            left.append((label, raw))
+    return left
+
+
+def _set_value(
+    workspace_id: uuid.UUID, object_type: str, record_id: uuid.UUID, key: str, value: Any
+) -> bool:
+    try:
+        fields_service.set_values(
+            workspace_id=workspace_id,
+            object_type=object_type,
+            record_id=record_id,
+            values={key: value},
+        )
+    except ValidationFailedError:
+        return False
+    return True
+
+
+def _fill_website(workspace_id: uuid.UUID, contact: Any, website: str) -> bool:
+    """Give the contact's company its website when it has none yet."""
+    if not website or contact.company_id is None:
+        return False
+    company = contacts.get_company(workspace_id, contact.company_id)
+    if company.website:
+        return company.website == website
+    try:
+        contacts.update_company(
+            workspace_id=workspace_id,
+            actor=ACTOR,
+            company_id=company.pk,
+            data={"website": website},
+        )
+    except ValidationFailedError:
+        return False
+    return True
 
 
 def clean_config(workspace_id: uuid.UUID, config: dict[str, Any]) -> dict[str, Any]:
@@ -233,10 +313,21 @@ def _handle(endpoint: WebhookEndpoint, body: bytes) -> None:
     )
     stage = _stage(workspace_id, fields, config)  # before any write: a bad pipeline fails whole
     contact, _ = _contact(workspace_id, fields, identity, config, owner)
-    tags = [*config.get("tags", []), *re.split(r"[;,]", fields.get("tags", ""))]
-    tags = [t.strip() for t in tags if t.strip()]
+    if not _fill_website(workspace_id, contact, fields.get("website", "")):
+        extra += [("website", fields["website"])] if fields.get("website") else []
+    tags = [
+        *config.get("tags", []),
+        *re.split(r"[;,]", fields.get("tags", "")),
+        fields.get("segment", ""),
+    ]
+    tags = list({t.strip().lower(): t.strip() for t in tags if t.strip()}.values())
     if tags:
         contacts.add_tags(workspace_id=workspace_id, actor=ACTOR, contact=contact, names=tags)
+    extra = _store_custom(workspace_id, ObjectType.CONTACT, contact.pk, extra)
+    priority = fields.get("priority", "").lower()
+    if priority and (stage is None or priority not in PRIORITIES):
+        extra.append(("priority", fields["priority"]))
+        priority = ""
     deal = None
     if stage is not None:
         who = fields.get("name") or " ".join(
@@ -258,9 +349,13 @@ def _handle(endpoint: WebhookEndpoint, body: bytes) -> None:
                 assigned_to=owner,
                 source=(fields.get("source") or config.get("source") or "")[:SOURCE_LIMIT],
                 tags=tags,
+                priority=priority or "normal",
             )
+        elif priority:
+            extra.append(("priority", fields["priority"]))
+        extra = _store_custom(workspace_id, ObjectType.OPPORTUNITY, deal.pk, extra)
     lines = [fields["notes"]] if fields.get("notes") else []
-    lines += extra
+    lines += [f"{label}: {_shown(raw)}" for label, raw in extra]
     if bad_phone:
         lines.append(f"phone (not a valid number): {bad_phone}")
     if lines:

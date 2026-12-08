@@ -12,6 +12,7 @@ from core.errors import ValidationFailedError
 from crm.activity.models import Note
 from crm.contacts import services as contacts
 from crm.contacts.models import Contact
+from crm.fields import services as custom
 from crm.pipelines import services as pipelines
 from crm.webhooks import services
 from crm.webhooks.models import DeliveryStatus, WebhookDelivery, WebhookKind
@@ -173,3 +174,48 @@ def test_management_api_with_config_permissions_and_isolation(workspace, owner, 
     viewer = Client()
     viewer.force_login(make_user("v@example.com", workspace, Role.VIEWER))
     assert api(viewer, "put", f"/webhooks/{row['id']}", workspace, edit).status_code == 403
+
+
+def test_custom_fields_priority_segment_website_and_tag_lists_are_stored(workspace, source):
+    for object_type, key in (
+        ("contact", "source_url"),
+        ("contact", "score"),
+        ("opportunity", "next_action"),
+    ):
+        custom.create_definition(
+            workspace_id=workspace.pk,
+            actor=SYSTEM,
+            object_type=object_type,
+            key=key,
+            label=key,
+            field_type="text",
+        )
+    lead = {
+        "email": "jay@example.com",
+        "company": "Remedy Co",
+        "website": "https://remedy.example",
+        "priority": "High",
+        "segment": "Shelter-Housing",
+        "tags": ["warm", "bark"],
+        "source_url": "https://example.test/a",
+        "score": 80,
+        "next_action": "Call",
+        "persona": "Director",
+    }
+    assert post(source, lead).status_code == 202
+    contact = contacts.find_contact(workspace.pk, "email", "jay@example.com")
+    deal = pipelines.list_opportunities(workspace.pk).get()
+    assert contact.company.website == "https://remedy.example"
+    assert deal.priority == "high"
+    assert deal.tags == ["bark", "warm", "Shelter-Housing"]
+    on_contact = custom.get_values(workspace.pk, "contact", [contact.pk])[contact.pk]
+    assert on_contact == {"source_url": "https://example.test/a", "score": "80"}
+    assert custom.get_values(workspace.pk, "opportunity", [deal.pk])[deal.pk] == {
+        "next_action": "Call"
+    }
+    assert Note.objects.get(opportunity_id=deal.pk).body == "persona: Director"
+
+    post(source, {"email": "jay@example.com", "score": 5, "priority": "urgent"})
+    assert custom.get_values(workspace.pk, "contact", [contact.pk])[contact.pk]["score"] == "80"
+    bodies = " ".join(Note.objects.filter(contact_id=contact.pk).values_list("body", flat=True))
+    assert "score: 5" in bodies and "priority: urgent" in bodies
