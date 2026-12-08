@@ -155,6 +155,7 @@ class SendMessage(Action):
             purpose=Purpose(cfg.purpose),
             cc=cfg.cc if email else [],
             channel_account_id=cfg.channel_account_id if email else None,
+            options=rendered.options,
             # The same step of the same enrollment always has the same key: a retry after a
             # crash finds the first send instead of sending twice.
             idempotency_key=f"wf:{ctx.enrollment.pk}:{ctx.enrollment.current_step}",

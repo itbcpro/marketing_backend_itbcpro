@@ -6,7 +6,8 @@ import uuid
 from datetime import datetime
 
 from django.http import HttpRequest
-from ninja import Router, Schema, Status
+from ninja import File, Router, Schema, Status
+from ninja.files import UploadedFile
 
 from audit.actors import Actor
 from crm.contacts import services as contacts
@@ -145,7 +146,8 @@ def preview(request: HttpRequest, template_id: uuid.UUID, payload: PreviewIn) ->
 
 class SignatureIn(Schema):
     name: str
-    body: str
+    body: str = ""  # plain text; ignored when html is given
+    html: str = ""
     is_default: bool = False
 
 
@@ -153,7 +155,14 @@ class SignatureOut(Schema):
     id: uuid.UUID
     name: str
     body: str
+    html: str
     is_default: bool
+
+
+class SignatureImageOut(Schema):
+    url: str
+    width: int
+    height: int
 
 
 def _signature(row: EmailSignature) -> SignatureOut:
@@ -177,6 +186,24 @@ def create_signature(request: HttpRequest, payload: SignatureIn) -> Status[Signa
         **payload.model_dump(),
     )
     return Status(201, _signature(row))
+
+
+@router.post(
+    "/email/signature-images",
+    response={201: SignatureImageOut},
+    operation_id="crm_signature_image_upload",
+)
+def upload_signature_image(
+    request: HttpRequest, file: File[UploadedFile]
+) -> Status[SignatureImageOut]:
+    membership = resolve_workspace(request, Permission.CRM_EDIT)
+    row = services.upload_signature_image(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        data=file.read(),
+    )
+    url = services.signature_image_url(row)
+    return Status(201, SignatureImageOut(url=url, width=row.width, height=row.height))
 
 
 @router.put(

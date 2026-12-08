@@ -153,6 +153,8 @@ class Settings(BaseSettings):
     crm_webhook_tolerance_seconds: int = Field(default=300, ge=30, le=3600)
     crm_webhook_max_body_bytes: int = Field(default=10_000_000, ge=1024)
     crm_email_cc_max: int = 5
+    crm_signature_image_max_bytes: int = 2_000_000
+    crm_signature_image_max_side: int = 600
     crm_send_per_minute: int = Field(default=60, ge=1)
     crm_deliver_max_retries: int = Field(default=5, ge=0, le=20)
     crm_filter_max_conditions: int = Field(default=50, ge=1, le=500)

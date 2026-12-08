@@ -541,6 +541,7 @@ def _send_one(campaign: Campaign, recipient: CampaignRecipient) -> bool:
         channel_account_id=campaign.channel_account_id,
         idempotency_key=f"campaign:{campaign.pk}:{contact.pk}",
         options={
+            **rendered.options,
             tracking.OPTION_OPENS: campaign.track_opens,
             tracking.OPTION_CLICKS: campaign.track_clicks,
         },

@@ -44,6 +44,26 @@ def _failed(**kwargs: Any) -> Message:
     return message
 
 
+def _content(workspace_id: uuid.UUID, message: Message, contact_id: uuid.UUID) -> tuple[str, str]:
+    """The text and, for a tracked or designed email, the HTML to send."""
+    if message.channel != Channel.EMAIL:
+        return message.body, ""
+    design = str(message.options.get("signature_html") or "")
+    signature = f"\n\n{message.options.get('signature_text', '')}" if design else ""
+    written = message.body.removesuffix(signature) if signature else message.body
+    body, page = written, ""
+    opens = bool(message.options.get(tracking.OPTION_OPENS))
+    clicks = bool(message.options.get(tracking.OPTION_CLICKS))
+    if opens or clicks:
+        decorated = tracking.decorate(
+            workspace_id, message.pk, contact_id, written, opens=opens, clicks=clicks
+        )
+        body, page = decorated.text, decorated.html
+    if design:
+        page = f"{page or tracking.as_page(written)}<br>{design}"
+    return body + signature, page
+
+
 def deliver(*, workspace_id: uuid.UUID, message_id: uuid.UUID, final_attempt: bool) -> Message:
     """Send one pending message; retryable failures re-raise unless it is the last attempt."""
     message = (
@@ -83,19 +103,7 @@ def deliver(*, workspace_id: uuid.UUID, message_id: uuid.UUID, final_attempt: bo
             message_id=message.pk,
             error_code=Block.NO_CHANNEL if adapter is None else Block.NO_ADDRESS,
         )
-    body, page = message.body, ""
-    if message.channel == Channel.EMAIL and (
-        message.options.get(tracking.OPTION_OPENS) or message.options.get(tracking.OPTION_CLICKS)
-    ):
-        decorated = tracking.decorate(
-            workspace_id,
-            message.pk,
-            contact.pk,
-            message.body,
-            opens=bool(message.options.get(tracking.OPTION_OPENS)),
-            clicks=bool(message.options.get(tracking.OPTION_CLICKS)),
-        )
-        body, page = decorated.text, decorated.html
+    body, page = _content(workspace_id, message, contact.pk)
     request = OutboundRequest(
         workspace_id=workspace_id,
         message_id=message.pk,

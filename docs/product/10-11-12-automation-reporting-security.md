@@ -10,6 +10,8 @@ The `opportunity_created` trigger is bound to one pipeline; deals brought in by 
 
 Shared by composing, replies, campaigns and automations: signatures (`/crm/email/signatures`), the sender list (`/crm/email/senders`). CC is for transactional email only, at most `APP_CRM_EMAIL_CC_MAX` addresses; suppressed addresses are left out, and a copied message carries no one-click unsubscribe header. Campaigns take a signature and a sender, not CC. A message with copies is rated as one message.
 
+A signature can be designed as HTML. The server rebuilds it from an allow-list of tags, attributes and styles, derives the plain-text part from it, and escapes merge values placed in it. Logos are uploaded to `/crm/email/signature-images`, re-encoded (limits `APP_CRM_SIGNATURE_IMAGE_*`) and served without sign-in from `/crm-public/signature-images/{token}`, because recipients' mail programs load them; those links do not expire.
+
 ## Reporting (phase 8)
 Event-fed analytics tables: first response time, delivery by channel and error, pipeline value and conversion, attribution by source, agent performance. Stage and status histories are stored, not only current values.
 Acceptance: first response time is computed when the first outbound after an inbound is written.

@@ -15,10 +15,12 @@ from django.utils import timezone
 from audit.actors import Actor
 from audit.services import record_event
 from core.errors import ConflictError, NotFoundError, ValidationFailedError
+from crm.templates import signature_html
 from crm.templates.models import EmailSignature
 
 NAME_LIMIT = 120
 BODY_LIMIT = 5_000
+HTML_LIMIT = 30_000
 
 
 def list_signatures(workspace_id: uuid.UUID) -> list[EmailSignature]:
@@ -42,15 +44,24 @@ def get(workspace_id: uuid.UUID, signature_id: uuid.UUID) -> EmailSignature:
     return row
 
 
-def clean(name: str, body: str) -> dict[str, str]:
+def clean(name: str, body: str, html: str = "") -> dict[str, str]:
+    """The values to store. A designed signature gets its plain text from its design."""
     errors: dict[str, str] = {}
     if not name.strip() or len(name.strip()) > NAME_LIMIT:
         errors["name"] = "required" if not name.strip() else "too_long"
-    if not body.strip() or len(body) > BODY_LIMIT:
-        errors["body"] = "required" if not body.strip() else "too_long"
+    if len(html) > HTML_LIMIT:
+        errors["html"] = "too_long"
+    elif html.strip():
+        html, body = signature_html.clean(html)
+        if not body and "<img" not in html:
+            errors["html"] = "required"
+    elif not body.strip():
+        errors["body"] = "required"
+    if len(body) > BODY_LIMIT:
+        errors["body"] = "too_long"
     if errors:
         raise ValidationFailedError("invalid signature", errors=errors)
-    return {"name": name.strip(), "body": body.rstrip()}
+    return {"name": name.strip(), "body": body.rstrip(), "html": html.strip()}
 
 
 def save(
@@ -73,7 +84,8 @@ def save(
                 EmailSignature.objects.for_workspace(workspace_id).filter(is_default=True).exclude(
                     pk=row.pk
                 ).update(is_default=False)
-            row.name, row.body, row.is_default = values["name"], values["body"], is_default
+            row.name, row.body, row.html = values["name"], values["body"], values["html"]
+            row.is_default = is_default
             row.save()
             record_event(
                 action="crm.signature.updated" if signature_id else "crm.signature.created",

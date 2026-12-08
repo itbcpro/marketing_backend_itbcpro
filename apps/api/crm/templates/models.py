@@ -49,7 +49,8 @@ class EmailSignature(TenantModel):
     """A sign-off added under an email when it is sent; may use merge fields."""
 
     name = models.CharField(max_length=120)
-    body = models.TextField()
+    body = models.TextField()  # the plain-text form
+    html = models.TextField(blank=True, default="")  # the designed form; empty for text only
     is_default = models.BooleanField(default=False)
     archived_at = models.DateTimeField(null=True, blank=True)
 
@@ -69,3 +70,14 @@ class EmailSignature(TenantModel):
             ),
         ]
         ordering = ["name"]
+
+
+class SignatureImage(TenantModel):
+    """A logo or photo shown inside signatures. Kept even when unused: sent mail links to it."""
+
+    content = models.BinaryField()
+    content_type = models.CharField(max_length=40)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+
+    objects = TenantManager["SignatureImage"]()

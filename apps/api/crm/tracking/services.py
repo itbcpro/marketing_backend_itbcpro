@@ -64,6 +64,11 @@ def _as_html(text: str) -> str:
     return "".join(out)
 
 
+def as_page(text: str) -> str:
+    """Plain text as HTML: escaped, links clickable, line breaks kept."""
+    return f'<div style="white-space:pre-wrap">{_as_html(text)}</div>'
+
+
 def decorate(
     workspace_id: uuid.UUID,
     message_id: uuid.UUID,
@@ -85,12 +90,11 @@ def decorate(
         return wrap(url) + tail
 
     tracked_text = LINK.sub(swap, text)
-    body = _as_html(tracked_text)
     pixel = ""
     if opens:
         src = f"{_base()}{OPEN_PATH}/{_token(workspace_id, message_id, contact_id, '')}"
         pixel = f'<img src="{src}" width="1" height="1" alt="" style="display:none">'
-    page = f'<div style="white-space:pre-wrap">{body}</div>{pixel}'
+    page = f"{as_page(tracked_text)}{pixel}"
     return Decorated(text=tracked_text, html=page)
 
 

@@ -54,9 +54,10 @@ def _send(membership: Membership, contact_id: uuid.UUID, payload: SendIn) -> Sta
         if payload.channel_account_id:
             senders.ensure_usable(membership, payload.channel_account_id)
         data["own_mailbox"] = not payload.default_sender
-        data["body"] = templates.sign(
+        signed = templates.sign(
             membership.workspace_id, contact_id, payload.body, payload.signature_id
         )
+        data["body"], data["options"] = signed.body, signed.options
     else:
         data["channel_account_id"] = None
     outcome = send(

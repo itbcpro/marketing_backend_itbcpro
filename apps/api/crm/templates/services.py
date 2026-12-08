@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -18,7 +18,7 @@ from crm.fields import services as fields
 from crm.fields import templating
 from crm.pipelines import services as pipelines
 from crm.sending import unsubscribe
-from crm.templates import signatures
+from crm.templates import signature_images, signatures
 from crm.templates.models import EmailSignature, MessageTemplate, TemplateKind
 
 NAME_LIMIT = 120
@@ -50,6 +50,9 @@ OPPORTUNITY_KEYS = (
     "owner_name",
 )
 MICROS = 1_000_000
+# Message options read at delivery (see crm.sending.delivery).
+SIGNATURE_HTML = "signature_html"
+SIGNATURE_TEXT = "signature_text"
 SYSTEM_KEYS = ("unsubscribe_url",)
 NAMESPACES = ("contact", "company", "workspace_values", "system", OPPORTUNITY)
 
@@ -58,6 +61,8 @@ NAMESPACES = ("contact", "company", "workspace_values", "system", OPPORTUNITY)
 class Rendered:
     subject: str
     body: str
+    # Send options carrying the designed signature, for the gateway.
+    options: dict[str, str] = field(default_factory=dict)
 
 
 def _text(value: Any) -> str:
@@ -146,16 +151,24 @@ def _deal_context(
     }
 
 
-def _with_signature(
+def _signed(
     workspace_id: uuid.UUID,
     body: str,
     context: dict[str, dict[str, Any]],
     signature_id: uuid.UUID | None,
-) -> str:
+) -> tuple[str, dict[str, str]]:
+    """The text with the signature under it, and the options that carry its designed form."""
     if signature_id is None:
-        return body
+        return body, {}
     signature = signatures.find(workspace_id, signature_id)
-    return f"{body.rstrip()}\n\n{templating.render(signature.body, context)}"
+    text = templating.render(signature.body, context)
+    options = {}
+    if signature.html:
+        options = {
+            SIGNATURE_HTML: templating.render(signature.html, context, html=True),
+            SIGNATURE_TEXT: text,
+        }
+    return f"{body.rstrip()}\n\n{text}", options
 
 
 def render_text(
@@ -171,21 +184,21 @@ def render_text(
     context = build_context(workspace_id, contact_id)
     if opportunity_id is not None:
         context[OPPORTUNITY] = _deal_context(workspace_id, contact_id, opportunity_id)
-    text = _with_signature(workspace_id, templating.render(body, context), context, signature_id)
-    return Rendered(templating.render(subject, context), text)
+    text, options = _signed(workspace_id, templating.render(body, context), context, signature_id)
+    return Rendered(templating.render(subject, context), text, options)
 
 
 def sign(
     workspace_id: uuid.UUID, contact_id: uuid.UUID, body: str, signature_id: uuid.UUID | None
-) -> str:
+) -> Rendered:
     """Add a signature under a message a person has already written out (merge fields in the
     message itself are left as typed)."""
     if signature_id is None:
-        return body
+        return Rendered("", body)
     signatures.get(workspace_id, signature_id)
-    return _with_signature(
-        workspace_id, body, build_context(workspace_id, contact_id), signature_id
-    )
+    context = build_context(workspace_id, contact_id)
+    text, options = _signed(workspace_id, body, context, signature_id)
+    return Rendered("", text, options)
 
 
 # ---- signatures (see crm.templates.signatures) --------------------------------------------
@@ -193,6 +206,8 @@ def sign(
 list_signatures = signatures.list_signatures
 get_signature = signatures.get
 archive_signature = signatures.archive
+upload_signature_image = signature_images.upload
+signature_image_url = signature_images.url_of
 
 
 def save_signature(
@@ -201,11 +216,12 @@ def save_signature(
     actor: Actor,
     name: str,
     body: str,
+    html: str = "",
     is_default: bool = False,
     signature_id: uuid.UUID | None = None,
 ) -> EmailSignature:
-    values = signatures.clean(name, body)
-    problems = check_references(workspace_id, body)
+    values = signatures.clean(name, body, html)
+    problems = check_references(workspace_id, values["body"], values["html"])
     if problems:
         raise ValidationFailedError("unknown merge fields", errors=problems)
     return signatures.save(

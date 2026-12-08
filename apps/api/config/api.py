@@ -69,6 +69,7 @@ from crm.sms.api import router as crm_sms_router
 from crm.sms.api_platform import router as twilio_platform_router
 from crm.sms.api_public import router as crm_sms_public_router
 from crm.templates.api import router as crm_templates_router
+from crm.templates.api_public import router as crm_templates_public_router
 from crm.tracking.api_public import router as crm_tracking_public_router
 from crm.usage.api import router as crm_usage_router
 from crm.usage.api_platform import router as rates_platform_router
@@ -217,6 +218,7 @@ api.add_router("/crm-public", crm_sms_public_router)
 api.add_router("/crm-public", crm_tracking_public_router)
 api.add_router("/crm-public", crm_meta_public_router)
 api.add_router("/crm-public", crm_voice_public_router)
+api.add_router("/crm-public", crm_templates_public_router)
 api.add_router("/media", media_router)
 api.add_router("/ads/google", google_ads_router)
 api.add_router("/ads/google", google_ads_ai_router)

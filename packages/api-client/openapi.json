@@ -17762,10 +17762,39 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SignatureImageOut": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "title": "SignatureImageOut",
+        "type": "object"
+      },
       "SignatureIn": {
         "properties": {
           "body": {
+            "default": "",
             "title": "Body",
+            "type": "string"
+          },
+          "html": {
+            "default": "",
+            "title": "Html",
             "type": "string"
           },
           "is_default": {
@@ -17779,8 +17808,7 @@
           }
         },
         "required": [
-          "name",
-          "body"
+          "name"
         ],
         "title": "SignatureIn",
         "type": "object"
@@ -17789,6 +17817,10 @@
         "properties": {
           "body": {
             "title": "Body",
+            "type": "string"
+          },
+          "html": {
+            "title": "Html",
             "type": "string"
           },
           "id": {
@@ -17809,6 +17841,7 @@
           "id",
           "name",
           "body",
+          "html",
           "is_default"
         ],
         "title": "SignatureOut",
@@ -32710,6 +32743,60 @@
         "summary": "Check Sending Domain",
         "tags": [
           "crm-mailboxes"
+        ]
+      }
+    },
+    "/api/v1/crm/email/signature-images": {
+      "post": {
+        "operationId": "crm_signature_image_upload",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureImageOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Upload Signature Image",
+        "tags": [
+          "crm-templates"
         ]
       }
     },
