@@ -10,15 +10,18 @@ from ninja import Router, Schema, Status
 
 from audit.actors import Actor
 from core.errors import NotFoundError
-from crm.consent.models import Purpose
+from crm.consent.models import Channel, Purpose
 from crm.contacts import services as contacts
 from crm.inbox.selectors import visible
+from crm.mailboxes import senders
 from crm.sending import dns_health, domains, registry, suppression
 from crm.sending.dns import SystemResolver
 from crm.sending.gateway import send
 from crm.sending.models import DomainRecord, SendingDomain, Suppression
+from crm.templates import services as templates
 from identity.authentication import api_auth
 from workspaces.deps import resolve_workspace
+from workspaces.models import Membership
 from workspaces.permissions import Permission
 
 router = Router(tags=["crm-sending"], auth=api_auth)
@@ -30,6 +33,11 @@ class SendIn(Schema):
     subject: str = ""
     purpose: str = Purpose.TRANSACTIONAL
     idempotency_key: str = ""
+    # Email only.
+    cc: list[str] = []
+    channel_account_id: uuid.UUID | None = None
+    default_sender: bool = False  # the workspace sender, even when the writer has a mailbox
+    signature_id: uuid.UUID | None = None
 
 
 class SendOut(Schema):
@@ -38,6 +46,36 @@ class SendOut(Schema):
     blocked: bool
     reason: str
     created_at: datetime
+
+
+def _send(membership: Membership, contact_id: uuid.UUID, payload: SendIn) -> Status[SendOut]:
+    data = payload.model_dump(exclude={"signature_id", "default_sender"})
+    if payload.channel == Channel.EMAIL:
+        if payload.channel_account_id:
+            senders.ensure_usable(membership, payload.channel_account_id)
+        data["own_mailbox"] = not payload.default_sender
+        data["body"] = templates.sign(
+            membership.workspace_id, contact_id, payload.body, payload.signature_id
+        )
+    else:
+        data["channel_account_id"] = None
+    outcome = send(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        contact_id=contact_id,
+        **data,
+    )
+    message = outcome.message
+    return Status(
+        201,
+        SendOut(
+            message_id=message.pk,
+            status=message.status,
+            blocked=outcome.blocked,
+            reason=outcome.reason,
+            created_at=message.created_at,
+        ),
+    )
 
 
 @router.post(
@@ -53,23 +91,7 @@ def send_reply(
     conversation = visible(membership).filter(pk=conversation_id).first()
     if conversation is None:
         raise NotFoundError("conversation not found")
-    outcome = send(
-        workspace_id=membership.workspace_id,
-        actor=Actor.human(membership.user_id),
-        contact_id=conversation.contact_id,
-        **payload.model_dump(),
-    )
-    message = outcome.message
-    return Status(
-        201,
-        SendOut(
-            message_id=message.pk,
-            status=message.status,
-            blocked=outcome.blocked,
-            reason=outcome.reason,
-            created_at=message.created_at,
-        ),
-    )
+    return _send(membership, conversation.contact_id, payload)
 
 
 @router.post(
@@ -87,23 +109,7 @@ def send_to_contact(
     """
     membership = resolve_workspace(request, Permission.CRM_SEND)
     contact = contacts.get_visible_contact(membership, contact_id)
-    outcome = send(
-        workspace_id=membership.workspace_id,
-        actor=Actor.human(membership.user_id),
-        contact_id=contact.pk,
-        **payload.model_dump(),
-    )
-    message = outcome.message
-    return Status(
-        201,
-        SendOut(
-            message_id=message.pk,
-            status=message.status,
-            blocked=outcome.blocked,
-            reason=outcome.reason,
-            created_at=message.created_at,
-        ),
-    )
+    return _send(membership, contact.pk, payload)
 
 
 @router.get("/inbox/channels", response=list[str], operation_id="crm_inbox_channels")

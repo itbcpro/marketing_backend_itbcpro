@@ -244,6 +244,7 @@ CRM_INBOX_BULK_LIMIT = env.crm_inbox_bulk_limit
 CRM_CONTACTS_BULK_LIMIT = env.crm_contacts_bulk_limit
 CRM_UNSUBSCRIBE_MAX_AGE_DAYS = env.crm_unsubscribe_max_age_days
 CRM_SEND_PER_MINUTE = env.crm_send_per_minute
+CRM_EMAIL_CC_MAX = env.crm_email_cc_max
 CRM_DELIVER_MAX_RETRIES = env.crm_deliver_max_retries
 CRM_FILTER_MAX_CONDITIONS = env.crm_filter_max_conditions
 CRM_EXPORT_MAX_ROWS = env.crm_export_max_rows

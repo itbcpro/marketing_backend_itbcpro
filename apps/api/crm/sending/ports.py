@@ -49,6 +49,8 @@ class OutboundRequest:
     subject: str = ""
     attachments: list[dict[str, Any]] = field(default_factory=list)
     from_address: str = ""
+    # Copy recipients of an email, already checked by the gateway.
+    cc: list[str] = field(default_factory=list)
     # The provider id of the last message the contact sent us, for reply threading.
     in_reply_to: str = ""
     # One-click unsubscribe link for channels that carry it (email).

@@ -49,7 +49,7 @@ class MailgunAdapter:
             extra_headers={"X-Mailgun-Variables": variables},
         )
         try:
-            mailgun.send_mime(config, to=request.to, raw=mail.message().as_bytes())
+            mailgun.send_mime(config, to=[request.to, *request.cc], raw=mail.message().as_bytes())
         except mailgun.MailgunError as exc:
             if exc.retryable:
                 raise RetryableAdapterError(exc.code) from exc

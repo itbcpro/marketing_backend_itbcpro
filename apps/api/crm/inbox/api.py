@@ -43,6 +43,7 @@ class MessageOut(Schema):
     direction: str
     subject: str
     body: str
+    cc: list[str] = []
     attachments: list[dict[str, Any]]
     status: str
     error_code: str

@@ -28,6 +28,8 @@ contact_of_outbound = accounts.contact_of_outbound
 default_sender = accounts.default_sender
 find_account = accounts.find_account
 get_account = accounts.get_account
+has_account = accounts.has_account
+is_copy_recipient = accounts.is_copy_recipient
 list_accounts = accounts.list_accounts
 remove_account = accounts.remove_account
 update_account_config = accounts.update_config
@@ -50,7 +52,9 @@ __all__ = [
     "get_conversation",
     "get_message",
     "get_or_create",
+    "has_account",
     "ingest",
+    "is_copy_recipient",
     "list_accounts",
     "listing",
     "mark_read",

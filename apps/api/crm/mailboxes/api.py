@@ -10,7 +10,7 @@ from ninja import Router, Schema, Status
 
 from audit.actors import Actor
 from core.errors import PermissionDeniedError, ValidationFailedError
-from crm.mailboxes import oauth, sender, sending_domains, services, smtp
+from crm.mailboxes import oauth, sender, senders, sending_domains, services, smtp
 from crm.mailboxes.models import Mailbox, MailboxStatus, Provider
 from crm.mailboxes.sealing import open_credentials
 from identity.authentication import api_auth
@@ -118,6 +118,24 @@ def _owner_for(membership: Membership, shared: bool) -> uuid.UUID | None:
     if not services.can_manage_all(membership):
         raise PermissionDeniedError()
     return None
+
+
+class SenderOptionOut(Schema):
+    account_id: uuid.UUID | None
+    kind: str
+    email: str
+    name: str
+    mine: bool
+    available: bool
+
+
+@router.get("/email/senders", response=list[SenderOptionOut], operation_id="crm_email_senders")
+def list_senders(request: HttpRequest) -> list[SenderOptionOut]:
+    """Where an email can be sent from: the choice offered wherever one is written."""
+    membership = resolve_workspace(request, Permission.CRM_SEND)
+    return [
+        SenderOptionOut.model_validate(o, from_attributes=True) for o in senders.options(membership)
+    ]
 
 
 @router.get("/email/mailboxes", response=list[MailboxOut], operation_id="crm_mailboxes_list")

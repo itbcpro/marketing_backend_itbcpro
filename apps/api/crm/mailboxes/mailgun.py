@@ -203,7 +203,7 @@ def save(*, admin_id: uuid.UUID, changes: dict[str, Any]) -> None:
         )
 
 
-def send_mime(config: MailgunConfig, *, to: str, raw: bytes) -> str:
+def send_mime(config: MailgunConfig, *, to: str | list[str], raw: bytes) -> str:
     """Hand one ready MIME message to Mailgun. Returns Mailgun's id for it."""
     if not config.ready:
         raise MailgunError("mailgun_not_configured", retryable=False)

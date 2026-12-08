@@ -20,6 +20,7 @@ from django.utils import timezone
 from audit.actors import Actor
 from audit.models import ActorType
 from core.errors import ValidationFailedError
+from crm.common.normalize import InvalidValueError, normalise_email
 from crm.consent import services as consent
 from crm.consent.models import Channel, Purpose
 from crm.contacts import services as contacts
@@ -39,6 +40,7 @@ from workspaces.models import Workspace
 RATE_WINDOW = timedelta(minutes=1)
 TEMPLATE_KIND = "template"  # an attachment of this kind marks a pre-approved template send
 TAG_KIND = "tag"  # an attachment of this kind carries a Messenger message tag
+CC_OPTION = "cc"  # message option: the copy addresses of an email
 
 
 @dataclass(frozen=True)
@@ -204,6 +206,36 @@ def _rate(c: Check) -> str:
     return Block.RATE_LIMITED if recent.count() >= settings.CRM_SEND_PER_MINUTE else ""
 
 
+def clean_cc(cc: list[str] | None) -> list[str]:
+    """Copy addresses as they will be sent: valid, lower case, each once, within the limit."""
+    found: list[str] = []
+    for raw in cc or []:
+        if not raw.strip():
+            continue
+        try:
+            address = normalise_email(raw)
+        except InvalidValueError as exc:
+            raise ValidationFailedError("invalid cc", errors={CC_OPTION: "invalid_email"}) from exc
+        if address not in found:
+            found.append(address)
+    if len(found) > settings.CRM_EMAIL_CC_MAX:
+        raise ValidationFailedError("too many cc", errors={CC_OPTION: "too_many"})
+    return found
+
+
+def _copies(
+    workspace_id: uuid.UUID, contact_id: uuid.UUID, channel: str, purpose: str, cc: list[str]
+) -> list[str]:
+    """The copy addresses this send may reach. Only one-to-one mail may carry copies: a copy on
+    marketing would get one for every recipient, with that person's unsubscribe link."""
+    if not cc:
+        return []
+    if channel != Channel.EMAIL or purpose != Purpose.TRANSACTIONAL:
+        raise ValidationFailedError("cc not allowed", errors={CC_OPTION: "transactional_only"})
+    own = contacts.identity_value(workspace_id, contact_id, ADDRESS_IDENTITY[channel])
+    return [a for a in cc if a != own and not suppression.is_suppressed(workspace_id, channel, a)]
+
+
 def with_opt_out_line(channel: str, purpose: str, body: str) -> str:
     """Marketing texts must say how to stop them; add the configured line when it is missing."""
     line = str(settings.CRM_SMS_OPT_OUT_TEXT).strip()
@@ -279,10 +311,13 @@ def send(
     idempotency_key: str = "",
     approved: bool = False,
     options: dict[str, Any] | None = None,
+    cc: list[str] | None = None,
+    own_mailbox: bool = True,
 ) -> SendOutcome:
     """Check, record and queue one message. Safe to call again with the same idempotency key.
 
     ``approved`` is set only by the action layer after a person approved an agent's message.
+    ``own_mailbox`` is off when a person chose the workspace's default sender on purpose.
     """
     if idempotency_key:
         previous = (
@@ -299,7 +334,12 @@ def send(
             "invalid channel or purpose", errors={"channel": "invalid_value"}
         )
     contact = contacts.get_contact(workspace_id, contact_id)
-    if channel == Channel.EMAIL and channel_account_id is None and actor.type == ActorType.HUMAN:
+    if (
+        own_mailbox
+        and channel == Channel.EMAIL
+        and channel_account_id is None
+        and actor.type == ActorType.HUMAN
+    ):
         # A person writing by hand sends from their own connected mailbox when they have one.
         channel_account_id = mailboxes.sender_for(workspace_id, uuid.UUID(actor.id))
     if channel == Channel.SMS and channel_account_id is None:
@@ -307,6 +347,9 @@ def send(
         default = inbox.default_sender(workspace_id, Channel.SMS)
         channel_account_id = default.pk if default else None
     body = with_opt_out_line(channel, purpose, body)
+    copies = _copies(workspace_id, contact.pk, channel, purpose, clean_cc(cc))
+    if copies:
+        options = {**(options or {}), CC_OPTION: copies}
     kinds = {a.get("kind") for a in attachments or []}
     reason = evaluate(
         workspace_id=workspace_id,
@@ -321,6 +364,9 @@ def send(
         tagged=TAG_KIND in kinds,
         category=category_of(channel, attachments),
     )
+    if channel_account_id is not None and not inbox.has_account(workspace_id, channel_account_id):
+        # A removed (or foreign) sender is never written to the message, nor swapped for another.
+        reason, channel_account_id = reason or Block.NO_CHANNEL, None
     with transaction.atomic():
         message = inbox.create_outbound(
             workspace_id=workspace_id,

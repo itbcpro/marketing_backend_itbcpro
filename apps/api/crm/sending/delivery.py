@@ -105,11 +105,13 @@ def deliver(*, workspace_id: uuid.UUID, message_id: uuid.UUID, final_attempt: bo
         html=page,
         subject=message.subject,
         attachments=message.attachments,
+        cc=list(message.options.get("cc") or []),
         from_address=account.external_id if account else "",
         in_reply_to=_reply_target(workspace_id, message),
         unsubscribe_url=(
             unsubscribe.url_for(workspace_id, contact.pk, message.channel)
-            if message.channel == Channel.EMAIL
+            # A copied reader must not be able to unsubscribe the contact.
+            if message.channel == Channel.EMAIL and not message.options.get("cc")
             else ""
         ),
     )

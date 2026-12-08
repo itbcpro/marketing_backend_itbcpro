@@ -70,8 +70,11 @@ def handle(payload: dict[str, Any]) -> str:
         workspace_id = uuid.UUID(str(variables.get(WORKSPACE_VARIABLE, "")))
     except ValueError:
         return ""
+    recipient = str(data.get("recipient", "")).strip().lower()
     with tenancy.use_workspace(workspace_id):
         for provider_id in _message_ids(data):
+            if inbox.is_copy_recipient(workspace_id, provider_id, recipient):
+                return ""
             if event == DELIVERED:
                 found = inbox.apply_status(
                     workspace_id=workspace_id,

@@ -124,6 +124,11 @@ class Message(TenantModel):
 
     objects = TenantManager["Message"]()
 
+    @property
+    def cc(self) -> list[str]:
+        """The copy addresses of an email (kept with the send options)."""
+        return list(self.options.get("cc") or [])
+
     class Meta:
         constraints = [
             models.UniqueConstraint(

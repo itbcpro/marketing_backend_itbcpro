@@ -61,6 +61,10 @@ def get_account(workspace_id: uuid.UUID, account_id: uuid.UUID) -> ChannelAccoun
     return found
 
 
+def has_account(workspace_id: uuid.UUID, account_id: uuid.UUID) -> bool:
+    return ChannelAccount.objects.for_workspace(workspace_id).filter(pk=account_id).exists()
+
+
 def find_account(workspace_id: uuid.UUID, channel: str, external_id: str) -> ChannelAccount | None:
     return (
         ChannelAccount.objects.for_workspace(workspace_id)
@@ -80,6 +84,17 @@ def update_config(
 
 def remove_account(workspace_id: uuid.UUID, account_id: uuid.UUID) -> None:
     get_account(workspace_id, account_id).delete()
+
+
+def is_copy_recipient(workspace_id: uuid.UUID, provider_message_id: str, address: str) -> bool:
+    """Whether a delivery report is about a copied address rather than the contact."""
+    row = (
+        Message.objects.for_workspace(workspace_id)
+        .filter(provider_message_id=provider_message_id)
+        .only("options")
+        .first()
+    )
+    return bool(row and address and address in (row.options.get("cc") or []))
 
 
 def contact_of_outbound(

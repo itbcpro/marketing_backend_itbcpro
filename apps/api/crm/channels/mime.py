@@ -35,6 +35,7 @@ def build(
         body=request.body,
         from_email=from_email,
         to=[request.to],
+        cc=list(request.cc) or None,
         reply_to=[reply_to] if reply_to else None,
         headers=headers,
     )
