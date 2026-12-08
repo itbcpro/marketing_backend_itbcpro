@@ -14267,6 +14267,8 @@ export interface components {
              * Format: date-time
              */
             last_stage_change_at: string;
+            /** Latest Note */
+            latest_note: string;
             /** Lost Reason Id */
             lost_reason_id: string | null;
             /** Name */

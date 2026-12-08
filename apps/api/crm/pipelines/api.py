@@ -121,6 +121,8 @@ class OpportunityOut(Schema):
     open_tasks: int
     overdue_tasks: int
     next_task_due_at: datetime | None
+    # The newest note, shortened. Filled by the deal list only.
+    latest_note: str
 
 
 class DealFilters(Schema):
@@ -207,6 +209,7 @@ def _deal(
     row: Opportunity,
     custom: dict[str, Any] | None = None,
     tasks: dict[str, Any] | None = None,
+    latest_note: str = "",
 ) -> OpportunityOut:
     return OpportunityOut(
         id=row.pk,
@@ -232,13 +235,16 @@ def _deal(
         open_tasks=(tasks or {}).get("open", 0),
         overdue_tasks=(tasks or {}).get("overdue", 0),
         next_task_due_at=(tasks or {}).get("next_due_at"),
+        latest_note=latest_note,
     )
 
 
-def _deals(workspace_id: uuid.UUID, rows: list[Opportunity]) -> list[OpportunityOut]:
+def _deals(
+    workspace_id: uuid.UUID, rows: list[Opportunity], notes: dict[uuid.UUID, str] | None = None
+) -> list[OpportunityOut]:
     values = services.custom_values(workspace_id, rows)
     tasks = activity.open_task_summary(workspace_id, [r.pk for r in rows])
-    return [_deal(r, values.get(r.pk), tasks.get(r.pk)) for r in rows]
+    return [_deal(r, values.get(r.pk), tasks.get(r.pk), (notes or {}).get(r.pk, "")) for r in rows]
 
 
 def _one(workspace_id: uuid.UUID, row: Opportunity) -> OpportunityOut:
@@ -399,7 +405,9 @@ def list_opportunities(
         membership.workspace_id, membership, sort=sort, **filters.model_dump()
     )
     start = max(0, offset)
-    return _deals(membership.workspace_id, list(rows[start : start + max(1, min(limit, 500))]))
+    page = list(rows[start : start + max(1, min(limit, 500))])
+    notes = activity.latest_note_previews(membership, [(r.pk, r.contact_id) for r in page])
+    return _deals(membership.workspace_id, page, notes)
 
 
 @router.get("/opportunities/summary", response=SummaryOut, operation_id="crm_opportunities_summary")

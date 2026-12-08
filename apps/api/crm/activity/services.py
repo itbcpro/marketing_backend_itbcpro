@@ -22,6 +22,7 @@ from workspaces.models import Membership
 
 NOTE_LIMIT = 20_000
 TITLE_LIMIT = 200
+NOTE_PREVIEW_LIMIT = 200
 
 
 def _user_id(actor: Actor) -> uuid.UUID | None:
@@ -97,6 +98,41 @@ def has_note(workspace_id: uuid.UUID, opportunity_id: uuid.UUID, body: str) -> b
         .filter(opportunity_id=opportunity_id, body=body.strip())
         .exists()
     )
+
+
+def latest_note_previews(
+    membership: Membership, deals: list[tuple[uuid.UUID, uuid.UUID]]
+) -> dict[uuid.UUID, str]:
+    """The newest note of each ``(deal id, contact id)``, shortened to one line.
+
+    A note counts when it is about the deal, or about its contact and no deal. Notes of contacts
+    the member may not see are left out.
+    """
+    visible = set(
+        contacts.visible_contacts(membership)
+        .filter(pk__in=[contact_id for _, contact_id in deals])
+        .values_list("pk", flat=True)
+    )
+    notes = Note.objects.for_workspace(membership.workspace_id).filter(contact_id__in=visible)
+    of_deal = {
+        n.opportunity_id: n
+        for n in notes.filter(opportunity_id__in=[deal_id for deal_id, _ in deals])
+        .order_by("opportunity_id", "-created_at")
+        .distinct("opportunity_id")
+    }
+    of_contact = {
+        n.contact_id: n
+        for n in notes.filter(opportunity_id__isnull=True)
+        .order_by("contact_id", "-created_at")
+        .distinct("contact_id")
+    }
+    previews: dict[uuid.UUID, str] = {}
+    for deal_id, contact_id in deals:
+        found = [n for n in (of_deal.get(deal_id), of_contact.get(contact_id)) if n]
+        if found and contact_id in visible:
+            newest = max(found, key=lambda n: n.created_at)
+            previews[deal_id] = " ".join(newest.body.split())[:NOTE_PREVIEW_LIMIT]
+    return previews
 
 
 def get_note(workspace_id: uuid.UUID, note_id: uuid.UUID) -> Note:

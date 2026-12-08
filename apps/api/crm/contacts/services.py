@@ -42,6 +42,7 @@ merge_tags = tags.merge_into
 rename_tag = tags.rename
 tag_names_of = tags.names_of
 query_contacts = selectors.query
+visible_contacts = selectors.visible_contacts
 serialise_contacts = selectors.serialise
 
 
@@ -93,4 +94,5 @@ __all__ = [
     "update_contact",
     "upsert_contact",
     "validate_contact_data",
+    "visible_contacts",
 ]

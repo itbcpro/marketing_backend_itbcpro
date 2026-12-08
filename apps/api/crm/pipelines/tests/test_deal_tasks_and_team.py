@@ -135,3 +135,53 @@ def test_team_lists_members_and_never_other_workspaces(workspace, owner):
     outsider.force_login(make_user("out@example.com"))
     refused = api(outsider, "get", "/team", workspace)
     assert refused.status_code in (403, 404, 422) and "mate@example.com" not in str(refused.content)
+
+
+def note(workspace, contact, body, deal=None):
+    return activity.add_note(
+        workspace_id=workspace.pk,
+        actor=SYSTEM,
+        contact_id=contact.pk,
+        body=body,
+        opportunity_id=deal.pk if deal else None,
+    )
+
+
+def previews(membership, *deals):
+    return activity.latest_note_previews(membership, [(d.pk, d.contact_id) for d in deals])
+
+
+def test_latest_note_is_the_newest_of_the_deal_or_its_contact(workspace, owner, pipeline):
+    ada = person(workspace, "Ada", "a@x.test")
+    first, second = deal_of(workspace, pipeline, ada), deal_of(workspace, pipeline, ada, "Other")
+    membership = workspace.memberships.get(user=owner)
+    assert previews(membership, first) == {}
+    note(workspace, ada, "About the first", first)
+    note(workspace, ada, "General\n\nfollow up")
+    note(workspace, ada, "x" * 500, second)
+    found = previews(membership, first, second)
+    assert found[first.pk] == "General follow up"
+    assert found[second.pk] == "x" * activity.NOTE_PREVIEW_LIMIT
+
+
+def test_latest_note_stays_inside_the_workspace_and_record_scope(workspace, owner, pipeline):
+    ada = person(workspace, "Ada", "a@x.test")
+    deal = deal_of(workspace, pipeline, ada)
+    note(workspace, ada, "Private", deal)
+    stranger = make_user("stranger@x.test")
+    other = create_workspace(name="Other", owner=stranger)
+    assert previews(other.memberships.get(user=stranger), deal) == {}
+    membership = workspace.memberships.get(user=owner)
+    membership.record_scope = "assigned"
+    assert previews(membership, deal) == {}
+
+
+def test_api_deal_list_carries_the_latest_note_of_its_workspace_only(workspace, owner, pipeline):
+    me = Client()
+    me.force_login(owner)
+    ada = person(workspace, "Ada", "a@x.test")
+    note(workspace, ada, "Asked for a quote", deal_of(workspace, pipeline, ada))
+    listed = api(me, "get", "/opportunities", workspace).json()
+    assert [d["latest_note"] for d in listed] == ["Asked for a quote"]
+    other = create_workspace(name="Other Co", owner=owner)
+    assert api(me, "get", "/opportunities", other).json() == []

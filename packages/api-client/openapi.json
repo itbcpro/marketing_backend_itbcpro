@@ -13634,6 +13634,10 @@
             "title": "Last Stage Change At",
             "type": "string"
           },
+          "latest_note": {
+            "title": "Latest Note",
+            "type": "string"
+          },
           "lost_reason_id": {
             "anyOf": [
               {
@@ -13738,7 +13742,8 @@
           "custom",
           "open_tasks",
           "overdue_tasks",
-          "next_task_due_at"
+          "next_task_due_at",
+          "latest_note"
         ],
         "title": "OpportunityOut",
         "type": "object"
