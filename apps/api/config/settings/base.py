@@ -267,6 +267,7 @@ CRM_AGENT_TOKEN_MAX_DAYS = env.crm_agent_token_max_days
 CRM_AGENT_WRITES_PER_HOUR = env.crm_agent_writes_per_hour
 CRM_AGENT_WRITES_PER_DAY = env.crm_agent_writes_per_day
 CRM_AGENT_EMAILS_PER_DAY = env.crm_agent_emails_per_day
+CRM_AGENT_CONSENT_URL_FIELD = env.crm_agent_consent_url_field
 CRM_DIGEST_MIN_AGE_MINUTES = env.crm_digest_min_age_minutes
 CRM_TWILIO_API_BASE = env.crm_twilio_api_base
 CRM_SMS_TIMEOUT_SECONDS = env.crm_sms_timeout_seconds

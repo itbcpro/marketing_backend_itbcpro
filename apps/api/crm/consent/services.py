@@ -179,6 +179,11 @@ def do_not_disturb(*, workspace_id: uuid.UUID, actor: Actor, contact_id: uuid.UU
     return len(Channel.values) * len(Purpose.values)
 
 
+def implied_months(workspace_id: uuid.UUID, kind: str) -> int:
+    """How long this kind of evidence implies consent under the workspace's law; 0 means never."""
+    return get_profile(get_settings(workspace_id).law_profile).implied_months.get(kind, 0)
+
+
 def has_opted_out(workspace_id: uuid.UUID, contact_id: uuid.UUID, channel: str) -> bool:
     """Whether the contact refused anything on this channel, whatever the purpose."""
     return (

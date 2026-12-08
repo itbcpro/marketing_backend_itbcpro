@@ -37,7 +37,7 @@ PROFILES: dict[str, LawProfile] = {
         key="ca",
         label="Canada (CASL, PIPEDA)",
         opt_in_required=_ALL_CHANNELS,
-        implied_months={"existing_customer": 24, "inquiry": 6},
+        implied_months={"existing_customer": 24, "inquiry": 6, "published_address": 6},
         quiet_hours={Channel.SMS: _EVENING, Channel.VOICE: _EVENING},
     ),
     "us": LawProfile(

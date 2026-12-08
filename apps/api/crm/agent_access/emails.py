@@ -22,8 +22,9 @@ from actions.registry import ActionKind, register_action_kind
 from audit.actors import Actor
 from core import tenancy
 from core.errors import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailedError
-from crm.agent_access import services
+from crm.agent_access import published_address, services
 from crm.agent_access.models import AgentToken
+from crm.consent import services as consent
 from crm.consent.models import Channel, Purpose
 from crm.contacts import services as contacts
 from crm.inbox.models import Message
@@ -98,7 +99,11 @@ def propose(token: AgentToken, deal_id: uuid.UUID, subject: str, body: str) -> P
             approved=True,
             channel_account_id=token.channel_account_id,
         )
-        if reason:
+        # No answer yet but a published page: the approver decides, and approving records it.
+        published = reason == consent.Reason.NO_CONSENT and published_address.source_of(
+            workspace_id, contact
+        )
+        if reason and not published:
             raise ValidationFailedError("email_not_allowed", errors={"email": reason})
         return actions.propose(
             workspace_id=workspace_id,
@@ -173,7 +178,13 @@ def _preview(action: ProposedAction) -> tuple[None, dict[str, Any]]:
         raise PermissionDeniedError()
     signature = templates.get_signature(action.workspace_id, token.signature_id)
     name = f"{contact.first_name} {contact.last_name}".strip()
-    return None, {"to": contact.email, "name": name, "signature": signature.name}
+    return None, {
+        "to": contact.email,
+        "name": name,
+        "signature": signature.name,
+        # Set only when approving will record consent from this page.
+        "source_url": published_address.source_of(action.workspace_id, contact),
+    }
 
 
 def _send(action: ProposedAction) -> dict[str, Any]:
@@ -187,6 +198,7 @@ def _send(action: ProposedAction) -> dict[str, Any]:
         contact = contacts.get_contact(workspace_id, uuid.UUID(str(asked["contact_id"])))
         if contact.email != (action.after or {}).get("to"):
             raise EmailNotSentError("recipient_changed")
+        _record_published_consent(action, contact)
         signed = templates.sign(workspace_id, contact.pk, str(words["body"]), token.signature_id)
         sent = sending.send(
             workspace_id=workspace_id,
@@ -206,6 +218,21 @@ def _send(action: ProposedAction) -> dict[str, Any]:
         if sent.blocked:
             raise EmailNotSentError(sent.reason)
         return {"message_id": str(sent.message.pk)}
+
+
+def _record_published_consent(action: ProposedAction, contact: Any) -> None:
+    """Only from the very page the approver was shown, and only in a person's name."""
+    shown = str((action.after or {}).get("source_url", ""))
+    if not shown or action.decided_by_id is None:
+        return
+    if published_address.source_of(action.workspace_id, contact) == shown:
+        published_address.record(
+            action.workspace_id,
+            contact,
+            approver_id=action.decided_by_id,
+            source_url=shown,
+            action_id=action.pk,
+        )
 
 
 def register_action_kinds() -> None:

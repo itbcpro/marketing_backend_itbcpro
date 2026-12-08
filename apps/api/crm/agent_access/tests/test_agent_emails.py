@@ -16,6 +16,7 @@ from crm.agent_access.tests.test_agent_access import build
 from crm.channels.default_email import default_email_adapter
 from crm.channels.fake import FakeAdapter
 from crm.consent import services as consent
+from crm.fields import services as custom
 from crm.sending import registry
 from crm.templates import services as templates
 
@@ -159,3 +160,50 @@ def test_email_needs_a_signature_with_an_unsubscribe_link(workspace, owner, setu
                 allow_email=True,
                 signature_id=signature_id,
             )
+
+
+PAGE = "https://sales.example.org/team"
+
+
+def publish(workspace: Any, contact_id: Any, url: str = PAGE) -> None:
+    custom.create_definition(
+        workspace_id=workspace.pk,
+        actor=SYSTEM,
+        object_type="contact",
+        key="source_url",
+        label="Source URL",
+        field_type="text",
+    )
+    custom.set_values(
+        workspace_id=workspace.pk,
+        object_type="contact",
+        record_id=contact_id,
+        values={"source_url": url},
+    )
+
+
+def test_a_published_address_becomes_consent_only_on_approval(workspace, owner, setup, mail):
+    contact_id = setup["deal"].contact_id
+    publish(workspace, contact_id)
+    made = propose(setup).json()
+    assert made["status"] == "waiting_for_approval"
+    assert ProposedAction.objects.get(pk=made["id"]).after["source_url"] == PAGE
+    assert consent.states_of(workspace.pk, contact_id) == []
+
+    actions.approve(workspace_id=workspace.pk, action_id=made["id"], user=owner)
+    assert len(mail.sent) == 1
+    (event,) = consent.history(workspace.pk, contact_id)
+    assert event.evidence["source_url"] == PAGE and event.actor_id == str(owner.pk)
+    assert event.expires_at is not None
+
+
+def test_a_published_page_never_overrides_a_refusal(workspace, setup):
+    contact_id = setup["deal"].contact_id
+    publish(workspace, contact_id)
+    consent.do_not_disturb(workspace_id=workspace.pk, actor=SYSTEM, contact_id=contact_id)
+    assert propose(setup).status_code == 422
+
+
+def test_text_that_is_not_a_web_page_is_no_evidence(workspace, setup):
+    publish(workspace, setup["deal"].contact_id, "found it somewhere")
+    assert propose(setup).status_code == 422

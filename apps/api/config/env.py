@@ -177,7 +177,8 @@ class Settings(BaseSettings):
     crm_agent_token_max_days: int = Field(default=90, ge=1, le=365)
     crm_agent_writes_per_hour: int = Field(default=60, ge=1, le=10000)
     crm_agent_writes_per_day: int = Field(default=300, ge=1, le=100000)
-    crm_agent_emails_per_day: int = Field(default=20, ge=1, le=500)
+    crm_agent_emails_per_day: int = Field(default=50, ge=1, le=500)
+    crm_agent_consent_url_field: str = "source_url"
     crm_digest_min_age_minutes: int = Field(default=60, ge=1, le=1440)
     crm_twilio_api_base: str = Field(default="https://api.twilio.com")
     crm_sms_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
