@@ -38,6 +38,14 @@ class Campaign(TenantModel):
         on_delete=models.SET_NULL,
         related_name="+",
     )
+    # The signature added under each email.
+    signature = models.ForeignKey(
+        "crm_templates.EmailSignature",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     status = models.CharField(
         max_length=10, choices=CampaignStatus.choices, default=CampaignStatus.DRAFT
     )

@@ -136,6 +136,14 @@ def _sender_errors(
     return {}
 
 
+def _check_signature(workspace_id: uuid.UUID, channel: str, signature_id: uuid.UUID | None) -> None:
+    if signature_id is None:
+        return
+    if channel != Channel.EMAIL:
+        raise ValidationFailedError("invalid signature", errors={"signature_id": "email_only"})
+    templates.get_signature(workspace_id, signature_id)
+
+
 def _launch_errors(campaign: Campaign) -> dict[str, str]:
     if (
         campaign.channel == Channel.EMAIL
@@ -159,6 +167,7 @@ def create(
     audience: dict[str, Any] | None = None,
     channel_account_id: uuid.UUID | None = None,
     template_id: uuid.UUID | None = None,
+    signature_id: uuid.UUID | None = None,
     batch_size: int | None = None,
     batch_interval_seconds: int | None = None,
     track_opens: bool = False,
@@ -180,6 +189,7 @@ def create(
     spec = audience or {}
     if errors := _sender_errors(workspace_id, channel, channel_account_id, size, interval):
         raise ValidationFailedError("invalid sender", errors=errors)
+    _check_signature(workspace_id, channel, signature_id)
     _validate(
         workspace_id,
         name=name,
@@ -213,6 +223,7 @@ def create(
             variant_body=variant_body,
             variant_percent=variant_percent,
             channel_account_id=channel_account_id,
+            signature_id=signature_id,
             batch_size=size,
             batch_interval_seconds=interval,
             created_by_id=membership.user_id,
@@ -255,6 +266,7 @@ def update(
         "variant_body": campaign.variant_body,
         "variant_percent": campaign.variant_percent,
         "channel_account_id": campaign.channel_account_id,
+        "signature_id": campaign.signature_id,
         **data,
     }
     if errors := _sender_errors(
@@ -265,6 +277,8 @@ def update(
         values["batch_interval_seconds"],
     ):
         raise ValidationFailedError("invalid sender", errors=errors)
+    if "signature_id" in data:
+        _check_signature(membership.workspace_id, values["channel"], values["signature_id"])
     _validate(
         membership.workspace_id,
         name=values["name"],
@@ -495,7 +509,11 @@ def _send_one(campaign: Campaign, recipient: CampaignRecipient) -> bool:
             subject = campaign.variant_subject or subject
             body = campaign.variant_body or body
         rendered = templates.render_text(
-            campaign.workspace_id, contact.pk, subject=subject, body=body
+            campaign.workspace_id,
+            contact.pk,
+            subject=subject,
+            body=body,
+            signature_id=campaign.signature_id if campaign.channel == Channel.EMAIL else None,
         )
     except NotFoundError:
         recipient.status, recipient.reason = RecipientStatus.SKIPPED, "contact_gone"

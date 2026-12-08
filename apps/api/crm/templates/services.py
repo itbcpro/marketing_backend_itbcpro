@@ -16,8 +16,10 @@ from crm.consent.models import Channel
 from crm.contacts import services as contacts
 from crm.fields import services as fields
 from crm.fields import templating
+from crm.pipelines import services as pipelines
 from crm.sending import unsubscribe
-from crm.templates.models import MessageTemplate, TemplateKind
+from crm.templates import signatures
+from crm.templates.models import EmailSignature, MessageTemplate, TemplateKind
 
 NAME_LIMIT = 120
 SUBJECT_LIMIT = 300
@@ -36,8 +38,20 @@ CONTACT_KEYS = (
     "contact_type",
 )
 COMPANY_KEYS = ("name", "email", "phone", "website")
+OPPORTUNITY = "opportunity"
+OPPORTUNITY_KEYS = (
+    "name",
+    "value",
+    "currency",
+    "stage",
+    "pipeline",
+    "source",
+    "expected_close_date",
+    "owner_name",
+)
+MICROS = 1_000_000
 SYSTEM_KEYS = ("unsubscribe_url",)
-NAMESPACES = ("contact", "company", "workspace_values", "system")
+NAMESPACES = ("contact", "company", "workspace_values", "system", OPPORTUNITY)
 
 
 @dataclass(frozen=True)
@@ -59,20 +73,27 @@ def _text(value: Any) -> str:
     return str(value)
 
 
-def known_keys(workspace_id: uuid.UUID) -> dict[str, set[str]]:
-    """Every merge field the workspace can use right now, by namespace."""
+def known_keys(workspace_id: uuid.UUID, *, deal: bool = False) -> dict[str, set[str]]:
+    """Every merge field the workspace can use right now, by namespace.
+
+    ``deal`` adds the opportunity fields, which only mean something where a deal is known.
+    """
     custom = {d.key for d in fields.list_definitions(workspace_id, "contact")}
-    return {
+    known = {
         "contact": {*CONTACT_KEYS, *custom},
         "company": set(COMPANY_KEYS),
         "workspace_values": set(fields.workspace_values(workspace_id)),
         "system": set(SYSTEM_KEYS),
     }
+    if deal:
+        own = {d.key for d in fields.list_definitions(workspace_id, OPPORTUNITY)}
+        known[OPPORTUNITY] = {*OPPORTUNITY_KEYS, *own}
+    return known
 
 
-def check_references(workspace_id: uuid.UUID, *texts: str) -> dict[str, str]:
+def check_references(workspace_id: uuid.UUID, *texts: str, deal: bool = False) -> dict[str, str]:
     """Merge fields used in the texts that do not exist, as ``{"ns.key": "unknown_key"}``."""
-    known = known_keys(workspace_id)
+    known = known_keys(workspace_id, deal=deal)
     problems: dict[str, str] = {}
     for text in texts:
         for namespace, key in templating.referenced_keys(text):
@@ -101,11 +122,99 @@ def build_context(workspace_id: uuid.UUID, contact_id: uuid.UUID) -> dict[str, d
     }
 
 
+def _deal_context(
+    workspace_id: uuid.UUID, contact_id: uuid.UUID, opportunity_id: uuid.UUID
+) -> dict[str, str]:
+    try:
+        deal = pipelines.get_opportunity(workspace_id, opportunity_id)
+    except NotFoundError:
+        return {}  # deleted since the automation started: its fields read as empty
+    if deal.contact_id != contact_id:
+        return {}
+    custom = fields.get_values(workspace_id, OPPORTUNITY, [deal.pk]).get(deal.pk, {})
+    owner = deal.assigned_to
+    return {
+        **{key: _text(value) for key, value in custom.items()},
+        "name": deal.name,
+        "value": f"{deal.value_micros / MICROS:,.2f}",
+        "currency": deal.currency,
+        "stage": deal.stage.name,
+        "pipeline": deal.pipeline.name,
+        "source": deal.source,
+        "expected_close_date": _text(deal.expected_close_date),
+        "owner_name": owner.full_name if owner else "",
+    }
+
+
+def _with_signature(
+    workspace_id: uuid.UUID,
+    body: str,
+    context: dict[str, dict[str, Any]],
+    signature_id: uuid.UUID | None,
+) -> str:
+    if signature_id is None:
+        return body
+    signature = signatures.find(workspace_id, signature_id)
+    return f"{body.rstrip()}\n\n{templating.render(signature.body, context)}"
+
+
 def render_text(
-    workspace_id: uuid.UUID, contact_id: uuid.UUID, *, subject: str, body: str
+    workspace_id: uuid.UUID,
+    contact_id: uuid.UUID,
+    *,
+    subject: str,
+    body: str,
+    opportunity_id: uuid.UUID | None = None,
+    signature_id: uuid.UUID | None = None,
 ) -> Rendered:
+    """Fill the merge fields for one recipient and put the chosen signature underneath."""
     context = build_context(workspace_id, contact_id)
-    return Rendered(templating.render(subject, context), templating.render(body, context))
+    if opportunity_id is not None:
+        context[OPPORTUNITY] = _deal_context(workspace_id, contact_id, opportunity_id)
+    text = _with_signature(workspace_id, templating.render(body, context), context, signature_id)
+    return Rendered(templating.render(subject, context), text)
+
+
+def sign(
+    workspace_id: uuid.UUID, contact_id: uuid.UUID, body: str, signature_id: uuid.UUID | None
+) -> str:
+    """Add a signature under a message a person has already written out (merge fields in the
+    message itself are left as typed)."""
+    if signature_id is None:
+        return body
+    signatures.get(workspace_id, signature_id)
+    return _with_signature(
+        workspace_id, body, build_context(workspace_id, contact_id), signature_id
+    )
+
+
+# ---- signatures (see crm.templates.signatures) --------------------------------------------
+
+list_signatures = signatures.list_signatures
+get_signature = signatures.get
+archive_signature = signatures.archive
+
+
+def save_signature(
+    *,
+    workspace_id: uuid.UUID,
+    actor: Actor,
+    name: str,
+    body: str,
+    is_default: bool = False,
+    signature_id: uuid.UUID | None = None,
+) -> EmailSignature:
+    values = signatures.clean(name, body)
+    problems = check_references(workspace_id, body)
+    if problems:
+        raise ValidationFailedError("unknown merge fields", errors=problems)
+    return signatures.save(
+        workspace_id=workspace_id,
+        actor=actor,
+        values=values,
+        is_default=is_default,
+        signature_id=signature_id,
+    )
 
 
 def _clean(
@@ -124,7 +233,8 @@ def _clean(
         errors["body"] = "required" if not body.strip() else "too_long"
     if errors:
         raise ValidationFailedError("invalid template", errors=errors)
-    problems = check_references(workspace_id, subject, body)
+    # A template may speak about a deal; it reads empty where none is known.
+    problems = check_references(workspace_id, subject, body, deal=True)
     if problems:
         raise ValidationFailedError("unknown merge fields", errors=problems)
     return {

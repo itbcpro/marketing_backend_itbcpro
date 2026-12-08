@@ -31,6 +31,7 @@ class CampaignIn(Schema):
     audience: dict[str, Any] = {}
     channel_account_id: uuid.UUID | None = None
     template_id: uuid.UUID | None = None
+    signature_id: uuid.UUID | None = None
     batch_size: int | None = None
     batch_interval_seconds: int | None = None
     track_opens: bool = False
@@ -55,6 +56,7 @@ class CampaignPatch(Schema):
     variant_body: str | None = None
     variant_percent: int | None = None
     channel_account_id: uuid.UUID | None = None
+    signature_id: uuid.UUID | None = None
 
 
 class LaunchIn(Schema):
@@ -79,6 +81,7 @@ class CampaignOut(Schema):
     batch_size: int
     batch_interval_seconds: int
     channel_account_id: uuid.UUID | None
+    signature_id: uuid.UUID | None
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime
@@ -130,6 +133,8 @@ def update_campaign(
     data = payload.model_dump(exclude_unset=True, exclude_none=True)
     if "channel_account_id" in payload.model_fields_set and payload.channel_account_id is None:
         data["channel_account_id"] = None  # back to the platform sender
+    if "signature_id" in payload.model_fields_set and payload.signature_id is None:
+        data["signature_id"] = None  # no signature
     row = services.update(
         membership=membership, actor=_actor(membership), campaign_id=campaign_id, data=data
     )

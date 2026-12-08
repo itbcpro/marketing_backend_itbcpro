@@ -43,3 +43,29 @@ class MessageTemplate(TenantModel):
             ),
         ]
         ordering = ["name"]
+
+
+class EmailSignature(TenantModel):
+    """A sign-off added under an email when it is sent; may use merge fields."""
+
+    name = models.CharField(max_length=120)
+    body = models.TextField()
+    is_default = models.BooleanField(default=False)
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    objects = TenantManager["EmailSignature"]()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "name"],
+                condition=Q(archived_at__isnull=True),
+                name="uniq_signature_name",
+            ),
+            models.UniqueConstraint(
+                fields=["workspace"],
+                condition=Q(is_default=True),
+                name="uniq_default_signature",
+            ),
+        ]
+        ordering = ["name"]

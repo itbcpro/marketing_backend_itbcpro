@@ -11,7 +11,7 @@ from ninja import Router, Schema, Status
 from audit.actors import Actor
 from crm.contacts import services as contacts
 from crm.templates import services
-from crm.templates.models import MessageTemplate, TemplateKind
+from crm.templates.models import EmailSignature, MessageTemplate, TemplateKind
 from identity.authentication import api_auth
 from workspaces.deps import resolve_workspace
 from workspaces.permissions import Permission
@@ -75,10 +75,10 @@ def list_templates(
 
 
 @router.get("/template-fields", response=FieldsOut, operation_id="crm_template_fields")
-def merge_fields(request: HttpRequest) -> FieldsOut:
+def merge_fields(request: HttpRequest, deal: bool = False) -> FieldsOut:
     """Every merge field the workspace can use, for the editor's picker."""
     membership = resolve_workspace(request, Permission.CRM_VIEW)
-    known = services.known_keys(membership.workspace_id)
+    known = services.known_keys(membership.workspace_id, deal=deal)
     return FieldsOut(namespaces={ns: sorted(keys) for ns, keys in known.items()})
 
 
@@ -141,3 +141,72 @@ def preview(request: HttpRequest, template_id: uuid.UUID, payload: PreviewIn) ->
         body=row.body if payload.body is None else payload.body,
     )
     return PreviewOut(subject=rendered.subject, body=rendered.body)
+
+
+class SignatureIn(Schema):
+    name: str
+    body: str
+    is_default: bool = False
+
+
+class SignatureOut(Schema):
+    id: uuid.UUID
+    name: str
+    body: str
+    is_default: bool
+
+
+def _signature(row: EmailSignature) -> SignatureOut:
+    return SignatureOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/email/signatures", response=list[SignatureOut], operation_id="crm_signatures_list")
+def list_signatures(request: HttpRequest) -> list[SignatureOut]:
+    membership = resolve_workspace(request, Permission.CRM_VIEW)
+    return [_signature(r) for r in services.list_signatures(membership.workspace_id)]
+
+
+@router.post(
+    "/email/signatures", response={201: SignatureOut}, operation_id="crm_signatures_create"
+)
+def create_signature(request: HttpRequest, payload: SignatureIn) -> Status[SignatureOut]:
+    membership = resolve_workspace(request, Permission.CRM_EDIT)
+    row = services.save_signature(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        **payload.model_dump(),
+    )
+    return Status(201, _signature(row))
+
+
+@router.put(
+    "/email/signatures/{signature_id}",
+    response=SignatureOut,
+    operation_id="crm_signatures_update",
+)
+def update_signature(
+    request: HttpRequest, signature_id: uuid.UUID, payload: SignatureIn
+) -> SignatureOut:
+    membership = resolve_workspace(request, Permission.CRM_EDIT)
+    row = services.save_signature(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        signature_id=signature_id,
+        **payload.model_dump(),
+    )
+    return _signature(row)
+
+
+@router.delete(
+    "/email/signatures/{signature_id}",
+    response={204: None},
+    operation_id="crm_signatures_archive",
+)
+def archive_signature(request: HttpRequest, signature_id: uuid.UUID) -> Status[None]:
+    membership = resolve_workspace(request, Permission.CRM_EDIT)
+    services.archive_signature(
+        workspace_id=membership.workspace_id,
+        actor=Actor.human(membership.user_id),
+        signature_id=signature_id,
+    )
+    return Status(204, None)
