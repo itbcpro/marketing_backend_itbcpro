@@ -21,6 +21,9 @@ class AgentTokenIn(Schema):
     name: str
     pipeline_id: uuid.UUID
     expires_in_days: int | None = None
+    allow_email: bool = False
+    signature_id: uuid.UUID | None = None
+    channel_account_id: uuid.UUID | None = None
 
 
 class AgentTokenOut(Schema):
@@ -31,6 +34,7 @@ class AgentTokenOut(Schema):
     expires_at: datetime
     last_used_at: datetime | None
     revoked_at: datetime | None
+    allow_email: bool
 
 
 class AgentTokenCreatedOut(Schema):

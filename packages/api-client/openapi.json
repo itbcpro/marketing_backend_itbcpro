@@ -817,6 +817,71 @@
         "title": "AgentDealPatch",
         "type": "object"
       },
+      "AgentEmailIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body"
+        ],
+        "title": "AgentEmailIn",
+        "type": "object"
+      },
+      "AgentEmailOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deal_id": {
+            "format": "uuid",
+            "title": "Deal Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deal_id",
+          "subject",
+          "body",
+          "status",
+          "reason",
+          "created_at"
+        ],
+        "title": "AgentEmailOut",
+        "type": "object"
+      },
       "AgentMoveIn": {
         "additionalProperties": false,
         "properties": {
@@ -886,6 +951,10 @@
       },
       "AgentPipelineOut": {
         "properties": {
+          "can_propose_email": {
+            "title": "Can Propose Email",
+            "type": "boolean"
+          },
           "editable_fields": {
             "items": {
               "type": "string"
@@ -914,7 +983,8 @@
           "id",
           "name",
           "stages",
-          "editable_fields"
+          "editable_fields",
+          "can_propose_email"
         ],
         "title": "AgentPipelineOut",
         "type": "object"
@@ -962,6 +1032,23 @@
       },
       "AgentTokenIn": {
         "properties": {
+          "allow_email": {
+            "default": false,
+            "title": "Allow Email",
+            "type": "boolean"
+          },
+          "channel_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Account Id"
+          },
           "expires_in_days": {
             "anyOf": [
               {
@@ -981,6 +1068,18 @@
             "format": "uuid",
             "title": "Pipeline Id",
             "type": "string"
+          },
+          "signature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
           }
         },
         "required": [
@@ -992,6 +1091,10 @@
       },
       "AgentTokenOut": {
         "properties": {
+          "allow_email": {
+            "title": "Allow Email",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1048,7 +1151,8 @@
           "created_at",
           "expires_at",
           "last_used_at",
-          "revoked_at"
+          "revoked_at",
+          "allow_email"
         ],
         "title": "AgentTokenOut",
         "type": "object"
@@ -29106,6 +29210,94 @@
         ]
       }
     },
+    "/api/v1/crm-agent/deals/{deal_id}/emails": {
+      "get": {
+        "operationId": "crm_agent_emails_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentEmailOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "List Emails",
+        "tags": [
+          "crm-agent"
+        ]
+      },
+      "post": {
+        "operationId": "crm_agent_emails_propose",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEmailOut"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Propose Email",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
     "/api/v1/crm-agent/deals/{deal_id}/move": {
       "post": {
         "operationId": "crm_agent_deals_move",
@@ -29149,6 +29341,44 @@
           }
         ],
         "summary": "Move Deal",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/emails/{email_id}": {
+      "get": {
+        "operationId": "crm_agent_emails_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "email_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Email Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEmailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Get Email",
         "tags": [
           "crm-agent"
         ]

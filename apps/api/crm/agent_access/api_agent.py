@@ -8,11 +8,11 @@ from typing import Any
 
 from django.conf import settings
 from django.http import HttpRequest
-from ninja import Router, Schema
+from ninja import Router, Schema, Status
 from ninja.security import HttpBearer
 from pydantic import ConfigDict
 
-from crm.agent_access import services
+from crm.agent_access import emails, services
 from crm.agent_access.models import AgentToken
 
 MAX_PAGE = 200
@@ -37,6 +37,7 @@ class AgentPipelineOut(Schema):
     name: str
     stages: list[AgentStageOut]
     editable_fields: list[str]
+    can_propose_email: bool
 
 
 class AgentDealOut(Schema):
@@ -69,6 +70,37 @@ class AgentMoveIn(Schema):
     stage_id: uuid.UUID
 
 
+class AgentEmailIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+
+    subject: str
+    body: str
+
+
+class AgentEmailOut(Schema):
+    id: uuid.UUID
+    deal_id: uuid.UUID
+    subject: str
+    body: str
+    status: str
+    reason: str
+    created_at: datetime
+
+
+def _email(row: Any) -> AgentEmailOut:
+    words = row.effective_payload
+    status, reason = emails.outcome(row)
+    return AgentEmailOut(
+        id=row.pk,
+        deal_id=words["deal_id"],
+        subject=words["subject"],
+        body=words["body"],
+        status=status,
+        reason=reason,
+        created_at=row.created_at,
+    )
+
+
 def _token(request: HttpRequest) -> AgentToken:
     token: AgentToken = request.auth  # type: ignore[attr-defined]
     return token
@@ -86,6 +118,7 @@ def pipeline(request: HttpRequest) -> AgentPipelineOut:
         name=row.name,
         stages=[AgentStageOut(id=s.pk, name=s.name, position=s.position) for s in row.stages.all()],
         editable_fields=list(settings.CRM_AGENT_EDITABLE_FIELDS),
+        can_propose_email=_token(request).allow_email,
     )
 
 
@@ -116,3 +149,27 @@ def update_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentDealPatc
 @router.post("/deals/{deal_id}/move", response=AgentDealOut, operation_id="crm_agent_deals_move")
 def move_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentMoveIn) -> AgentDealOut:
     return _deal(services.move_deal(_token(request), deal_id, payload.stage_id))
+
+
+@router.post(
+    "/deals/{deal_id}/emails",
+    response={202: AgentEmailOut},
+    operation_id="crm_agent_emails_propose",
+)
+def propose_email(
+    request: HttpRequest, deal_id: uuid.UUID, payload: AgentEmailIn
+) -> Status[AgentEmailOut]:
+    row = emails.propose(_token(request), deal_id, payload.subject, payload.body)
+    return Status(202, _email(row))
+
+
+@router.get(
+    "/deals/{deal_id}/emails", response=list[AgentEmailOut], operation_id="crm_agent_emails_list"
+)
+def list_emails(request: HttpRequest, deal_id: uuid.UUID) -> list[AgentEmailOut]:
+    return [_email(r) for r in emails.of_deal(_token(request), deal_id)]
+
+
+@router.get("/emails/{email_id}", response=AgentEmailOut, operation_id="crm_agent_emails_get")
+def get_email(request: HttpRequest, email_id: uuid.UUID) -> AgentEmailOut:
+    return _email(emails.get(_token(request), email_id))

@@ -22,6 +22,9 @@ class AgentToken(TenantModel):
     expires_at = models.DateTimeField()
     last_used_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
+    allow_email = models.BooleanField(default=False)
+    signature_id = models.UUIDField(null=True, blank=True)
+    channel_account_id = models.UUIDField(null=True, blank=True)
 
     objects = TenantManager["AgentToken"]()
 

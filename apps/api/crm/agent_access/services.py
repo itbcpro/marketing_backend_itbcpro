@@ -25,7 +25,10 @@ from core.errors import (
     ValidationFailedError,
 )
 from crm.agent_access.models import AgentToken
+from crm.fields import templating
+from crm.inbox import services as inbox
 from crm.pipelines import services as pipelines
+from crm.templates import services as templates
 from workspaces.models import Membership
 from workspaces.permissions import Permission, role_allows
 
@@ -54,6 +57,9 @@ def create_token(
     name: str,
     pipeline_id: uuid.UUID,
     expires_in_days: int | None = None,
+    allow_email: bool = False,
+    signature_id: uuid.UUID | None = None,
+    channel_account_id: uuid.UUID | None = None,
 ) -> tuple[AgentToken, str]:
     """Create a token and return it with the plaintext value, which is shown only once."""
     days = settings.CRM_AGENT_TOKEN_DEFAULT_DAYS if expires_in_days is None else expires_in_days
@@ -64,6 +70,8 @@ def create_token(
     pipeline = pipelines.get_pipeline(workspace_id, pipeline_id)
     if pipeline.archived_at is not None:
         raise ConflictError("pipeline is archived")
+    if allow_email:
+        _check_sender(workspace_id, signature_id, channel_account_id)
     secret = secrets.token_urlsafe(32)
     with transaction.atomic():
         token = AgentToken.objects.create(
@@ -73,6 +81,9 @@ def create_token(
             token_hash=_hash(secret),
             created_by_id=user_id,
             expires_at=timezone.now() + timedelta(days=days),
+            allow_email=allow_email,
+            signature_id=signature_id if allow_email else None,
+            channel_account_id=channel_account_id if allow_email else None,
         )
         audit.record_event(
             action="crm.agent.token_created",
@@ -80,9 +91,30 @@ def create_token(
             workspace_id=workspace_id,
             target_type="agent_token",
             target_id=token.pk,
-            after={"name": token.name, "pipeline_id": str(pipeline.pk), "days": days},
+            after={
+                "name": token.name,
+                "pipeline_id": str(pipeline.pk),
+                "days": days,
+                "allow_email": allow_email,
+            },
         )
     return token, f"{TOKEN_PREFIX}_{workspace_id.hex}_{secret}"
+
+
+def _check_sender(
+    workspace_id: uuid.UUID,
+    signature_id: uuid.UUID | None,
+    channel_account_id: uuid.UUID | None,
+) -> None:
+    """Agent email always carries a signature that holds a visible unsubscribe link."""
+    if signature_id is None:
+        raise ValidationFailedError("signature_required")
+    signature = templates.get_signature(workspace_id, signature_id)
+    parts = [signature.body, *([signature.html] if signature.html else [])]
+    if any(("system", "unsubscribe_url") not in templating.referenced_keys(p) for p in parts):
+        raise ValidationFailedError("signature_needs_unsubscribe_link")
+    if channel_account_id and not inbox.has_account(workspace_id, channel_account_id):
+        raise ValidationFailedError("unknown_sender")
 
 
 def list_tokens(workspace_id: uuid.UUID) -> QuerySet[AgentToken]:
@@ -129,6 +161,23 @@ def authenticate(raw: str) -> AgentToken | None:
     if token.last_used_at is None or now - token.last_used_at > LAST_USED_GRANULARITY:
         list_tokens(workspace_id).filter(pk=token.pk).update(last_used_at=now)
     return token
+
+
+def live_token(workspace_id: uuid.UUID, token_id: uuid.UUID) -> AgentToken | None:
+    """The token, if it could still be used right now."""
+    token = (
+        list_tokens(workspace_id)
+        .filter(pk=token_id, revoked_at__isnull=True, expires_at__gt=timezone.now())
+        .first()
+    )
+    if token is None or not settings.CRM_AGENT_ACCESS_ENABLED:
+        return None
+    return token if _creator_still_allowed(token) else None
+
+
+def lock(token: AgentToken) -> None:
+    """Hold the token row until the transaction ends, so parallel calls cannot beat a cap."""
+    list_tokens(token.workspace_id).select_for_update().get(pk=token.pk)
 
 
 def _creator_still_allowed(token: AgentToken) -> bool:
@@ -204,7 +253,7 @@ def _actor(token: AgentToken) -> Actor:
 
 def _reserve_write(token: AgentToken) -> None:
     """Refuse a write over the caps. Locking the token row keeps parallel calls honest."""
-    list_tokens(token.workspace_id).select_for_update().get(pk=token.pk)
+    lock(token)
     now = timezone.now()
     for window, limit in (
         (timedelta(hours=1), settings.CRM_AGENT_WRITES_PER_HOUR),
