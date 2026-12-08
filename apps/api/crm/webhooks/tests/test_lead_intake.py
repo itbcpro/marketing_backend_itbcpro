@@ -251,3 +251,22 @@ def test_a_repeat_finds_the_deal_named_before_the_company_was_added(workspace, s
     post(source, {"email": "jay@example.com", "name": "Jay"})
     post(source, {"email": "jay@example.com", "name": "Jay", "company": "Remedy Co"})
     assert pipelines.list_opportunities(workspace.pk).get().name == "Jay"
+
+
+def test_a_value_sent_twice_is_saved_once_and_left_out_of_the_note(workspace, source):
+    for key, field_type in (("job_title", "text"), ("score_n", "number")):
+        custom.create_definition(
+            workspace_id=workspace.pk,
+            actor=SYSTEM,
+            object_type="contact",
+            key=key,
+            label=key,
+            field_type=field_type,
+        )
+    values = {"job_title": "COO", "score_n": 25}
+    lead = {"email": "jay@example.com", **values, "extra": {**values, "agent": "Seven"}}
+    assert post(source, lead).status_code == 202
+    contact = contacts.find_contact(workspace.pk, "email", "jay@example.com")
+    assert Note.objects.get(contact_id=contact.pk).body == "agent: Seven"
+    post(source, {"email": "jay@example.com", "job_title": "CEO"})
+    assert Note.objects.filter(contact_id=contact.pk, body="job_title: CEO").exists()

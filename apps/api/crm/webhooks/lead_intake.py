@@ -132,6 +132,17 @@ def _shown(value: Any) -> str:
     return _text(value)
 
 
+def _same(stored: Any, raw: Any) -> bool:
+    """Whether ``raw`` only repeats a stored value; a number field reads 25 back as 25.0."""
+    sent = _shown(raw)
+    if isinstance(stored, int | float | Decimal) and not isinstance(stored, bool):
+        try:
+            return Decimal(sent) == Decimal(str(stored))
+        except InvalidOperation:
+            return False
+    return _shown(stored) == sent
+
+
 def _store_custom(
     workspace_id: uuid.UUID,
     object_type: str,
@@ -140,7 +151,8 @@ def _store_custom(
 ) -> list[tuple[str, Any]]:
     """Put each pair that names a custom field into it, never over an existing value.
 
-    Returns the pairs that were not stored, so the caller can keep them in the note.
+    Returns the pairs that were not stored, so the caller can keep them in the note. A repeat of
+    the value the field already holds is neither stored again nor returned.
     """
     keys = {_key(d.key): d.key for d in fields_service.list_definitions(workspace_id, object_type)}
     current = fields_service.get_values(workspace_id, object_type, [record_id]).get(record_id, {})
@@ -148,7 +160,8 @@ def _store_custom(
     for label, raw in pairs:
         key = keys.get(_key(label))
         if key is None or key in current:
-            left.append((label, raw))
+            if key is None or not _same(current[key], raw):
+                left.append((label, raw))
             continue
         # A tool may send 80 where the field is text, so the written form is the second try.
         if any(
