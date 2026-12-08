@@ -15,6 +15,8 @@ class OpportunityCreated(BaseModel):
     stage_id: uuid.UUID
     value_micros: int
     currency: str
+    # Brought over from another system by an import, not a new lead.
+    imported: bool = False
 
 
 @event("crm.opportunity.stage_changed")

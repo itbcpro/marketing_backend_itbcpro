@@ -214,6 +214,7 @@ def write(
         tags=[*options.get("tags", []), *row["tags"]],
         custom=row["custom"],
         backdate_to=row["created_at"],
+        imported=True,
     )
     _close(workspace_id, actor, deal, row, create_missing=create_missing)
     _note(workspace_id, actor, deal, row["notes"])

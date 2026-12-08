@@ -11,10 +11,12 @@ from ninja import Router, Schema, Status
 
 from core.errors import NotFoundError
 from crm.contacts import services as contacts
+from crm.mailboxes import senders
 from crm.workflows import actions, definitions, engine, simulation, triggers
 from crm.workflows.models import Enrollment, StepLog, Workflow, WorkflowVersion
 from identity.authentication import api_auth
 from workspaces.deps import resolve_workspace
+from workspaces.models import Membership
 from workspaces.permissions import Permission
 
 router = Router(tags=["crm-workflows"], auth=api_auth)
@@ -121,6 +123,20 @@ def _enrollment(row: Enrollment) -> EnrollmentOut:
     )
 
 
+def _ensure_senders(membership: Membership, definition: dict[str, Any]) -> None:
+    """Nobody may set an automation to write from a mailbox they cannot write from themselves."""
+    for step in definition.get("steps") or []:
+        config = step.get("config") if isinstance(step, dict) else None
+        raw = config.get("channel_account_id") if isinstance(config, dict) else None
+        if not raw:
+            continue
+        try:
+            account_id = uuid.UUID(str(raw))
+        except ValueError:
+            continue  # validation reports it
+        senders.ensure_usable(membership, account_id)
+
+
 def _version(row: WorkflowVersion) -> DefinitionOut:
     return DefinitionOut(
         number=row.number, published=row.published_at is not None, definition=row.definition
@@ -200,6 +216,7 @@ def save_draft(
     request: HttpRequest, workflow_id: uuid.UUID, payload: DefinitionIn
 ) -> DefinitionOut:
     m = resolve_workspace(request, Permission.CRM_MANAGE_AUTOMATION)
+    _ensure_senders(m, payload.definition)
     return _version(definitions.save_draft(m.workspace_id, workflow_id, payload.definition))
 
 

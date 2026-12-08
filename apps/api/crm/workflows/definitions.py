@@ -28,8 +28,11 @@ def _errors_of(exc: ValidationError, prefix: str) -> dict[str, str]:
     }
 
 
-def validate(definition: dict[str, Any]) -> dict[str, Any]:
-    """Return the definition when it can run, else raise with a code for each problem."""
+def validate(definition: dict[str, Any], workspace_id: uuid.UUID | None = None) -> dict[str, Any]:
+    """Return the definition when it can run, else raise with a code for each problem.
+
+    With a workspace, the records the settings name are checked too.
+    """
     errors: dict[str, str] = {}
     trigger = definition.get("trigger") or {}
     kind = triggers.get(str(trigger.get("type", "")))
@@ -47,9 +50,28 @@ def validate(definition: dict[str, Any]) -> dict[str, Any]:
         errors["steps"] = "too_many"
     else:
         errors |= _check_steps(steps, str(definition.get("start", "")))
+    if not errors and workspace_id is not None:
+        errors = _check_records(workspace_id, definition)
     if errors:
         raise ValidationFailedError("invalid workflow", errors=errors)
     return definition
+
+
+def _check_records(workspace_id: uuid.UUID, definition: dict[str, Any]) -> dict[str, str]:
+    spec = definition["trigger"]
+    trigger = triggers.get(str(spec["type"]))
+    if trigger is None:  # validate() has already reported it
+        return {}
+    found = trigger.check(workspace_id, spec.get("config") or {})
+    errors = {f"trigger.config.{k}": v for k, v in found.items()}
+    for step in definition["steps"]:
+        action = actions.get(str(step["type"]))
+        if action is None:
+            continue
+        config = action.config_model.model_validate(step.get("config") or {})
+        found = action.check(workspace_id, config, deal=trigger.has_deal)
+        errors |= {f"steps.{step['id']}.config.{k}": v for k, v in found.items()}
+    return errors
 
 
 def _check_steps(steps: list[dict[str, Any]], start: str) -> dict[str, str]:
@@ -175,7 +197,7 @@ def save_draft(
 ) -> WorkflowVersion:
     """Store a definition as the draft. A published version is never edited: it gets a successor."""
     workflow = get_workflow(workspace_id, workflow_id)  # a stranger learns nothing else
-    validate(definition)
+    validate(definition, workspace_id)
     with transaction.atomic():
         Workflow.objects.select_for_update().get(pk=workflow.pk)
         latest = latest_version(workflow)
@@ -198,7 +220,7 @@ def publish(workspace_id: uuid.UUID, workflow_id: uuid.UUID) -> Workflow:
         draft = latest_version(workflow)
         if draft is None or draft.published_at is not None:
             raise ConflictError("nothing to publish")
-        validate(draft.definition)
+        validate(draft.definition, workspace_id)
         if workflow.published_version_id is None:
             plans.ensure_room(workspace_id, plans.WORKFLOWS, lambda: count_published(workspace_id))
         draft.published_at = timezone.now()

@@ -334,8 +334,10 @@ def create_opportunity(
     probability_override: int | None = None,
     custom: dict[str, Any] | None = None,
     backdate_to: datetime | None = None,
+    imported: bool = False,
 ) -> Opportunity:
-    """Create a deal. ``backdate_to`` gives a deal brought over from elsewhere its original age."""
+    """Create a deal. ``backdate_to`` gives a deal brought over from elsewhere its original age;
+    ``imported`` marks it so that automations for new deals leave it alone."""
     contact = contacts.get_contact(workspace_id, contact_id)
     pipeline = get_pipeline(workspace_id, pipeline_id)
     if pipeline.archived_at is not None:
@@ -402,6 +404,7 @@ def create_opportunity(
                 stage_id=stage.pk,
                 value_micros=deal.value_micros,
                 currency=deal.currency,
+                imported=imported,
             ),
         )
     return deal

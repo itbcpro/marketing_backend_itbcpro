@@ -31,7 +31,13 @@ def _enrol_matching(envelope: EventEnvelope, event_type: str) -> None:
         if contact_id is None:
             continue
         try:
-            engine.enroll(envelope.tenant_id, workflow.pk, contact_id, source=trigger.key)
+            engine.enroll(
+                envelope.tenant_id,
+                workflow.pk,
+                contact_id,
+                source=trigger.key,
+                context=trigger.context(envelope.data),
+            )
         except NotFoundError:
             continue  # the contact was erased before the event was handled
 

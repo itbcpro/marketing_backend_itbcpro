@@ -9,6 +9,11 @@
       "title": "Currency",
       "type": "string"
     },
+    "imported": {
+      "default": false,
+      "title": "Imported",
+      "type": "boolean"
+    },
     "opportunity_id": {
       "format": "uuid",
       "title": "Opportunity Id",

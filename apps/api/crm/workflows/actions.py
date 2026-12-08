@@ -16,9 +16,11 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field
 
 from audit.actors import Actor
+from core.errors import NotFoundError, ValidationFailedError
 from crm.activity import services as activity
-from crm.consent.models import Purpose
+from crm.consent.models import Channel, Purpose
 from crm.contacts import services as contacts
+from crm.inbox import services as inbox
 from crm.sending import services as sending
 from crm.templates import services as templates
 from crm.workflows.conditions import CUSTOM_PREFIX, Condition, evaluate
@@ -57,12 +59,45 @@ class Action:
         """Step ids this step may jump to besides its ``next``; checked when publishing."""
         return []
 
+    def check(self, workspace_id: uuid.UUID, config: BaseModel, *, deal: bool) -> dict[str, str]:
+        """Settings that cannot work in this workspace; ``deal``: the trigger knows a deal."""
+        return {}
+
     def execute(self, ctx: StepContext) -> StepResult:
         raise NotImplementedError
 
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+def _email_errors(workspace_id: uuid.UUID, cfg: SendMessage.Config) -> dict[str, str]:
+    """What is wrong with the copies, sender and signature of a send step."""
+    errors: dict[str, str] = {}
+    email = cfg.channel == Channel.EMAIL
+    for name in ("cc", "channel_account_id", "signature_id"):
+        if getattr(cfg, name) and not email:
+            errors[name] = "email_only"
+    if email and cfg.cc:
+        if Purpose(cfg.purpose) != Purpose.TRANSACTIONAL:
+            errors["cc"] = "transactional_only"
+        try:
+            sending.clean_cc(cfg.cc)
+        except ValidationFailedError as exc:
+            errors["cc"] = _first_code(exc)
+    if cfg.channel_account_id and not inbox.has_account(workspace_id, cfg.channel_account_id):
+        errors["channel_account_id"] = "unknown_sender"
+    if cfg.signature_id:
+        try:
+            templates.get_signature(workspace_id, cfg.signature_id)
+        except NotFoundError:
+            errors["signature_id"] = "unknown_signature"
+    return errors
+
+
+def _first_code(exc: ValidationFailedError) -> str:
+    found = exc.params.get("errors")
+    return str(next(iter(found.values()))) if isinstance(found, dict) and found else exc.code
 
 
 class SendMessage(Action):
@@ -75,8 +110,24 @@ class SendMessage(Action):
         template_id: uuid.UUID | None = None
         purpose: Literal["transactional", "marketing"] = "transactional"
         on_blocked: Literal["continue", "stop"] = "continue"
+        # Email only. No sender means the workspace's default one.
+        cc: list[str] = Field(default_factory=list)
+        channel_account_id: uuid.UUID | None = None
+        signature_id: uuid.UUID | None = None
 
     config_model = Config
+
+    def check(self, workspace_id: uuid.UUID, config: BaseModel, *, deal: bool) -> dict[str, str]:
+        cfg: SendMessage.Config = config  # type: ignore[assignment]
+        errors = _email_errors(workspace_id, cfg)
+        if cfg.template_id:
+            try:
+                templates.get(workspace_id, cfg.template_id)
+            except NotFoundError:
+                errors["template_id"] = "unknown_template"
+        elif unknown := templates.check_references(workspace_id, cfg.subject, cfg.body, deal=deal):
+            errors["body"] = f"unknown_merge_field: {', '.join(sorted(unknown))}"
+        return errors
 
     def execute(self, ctx: StepContext) -> StepResult:
         cfg: SendMessage.Config = ctx.config  # type: ignore[assignment]
@@ -84,8 +135,15 @@ class SendMessage(Action):
         if cfg.template_id:
             row = templates.get(ctx.workspace_id, cfg.template_id)
             subject, body = row.subject, row.body
+        email = cfg.channel == Channel.EMAIL
+        deal = ctx.enrollment.context.get("opportunity_id")
         rendered = templates.render_text(
-            ctx.workspace_id, ctx.contact_id, subject=subject, body=body
+            ctx.workspace_id,
+            ctx.contact_id,
+            subject=subject,
+            body=body,
+            opportunity_id=uuid.UUID(deal) if deal else None,
+            signature_id=cfg.signature_id if email else None,
         )
         outcome = sending.send(
             workspace_id=ctx.workspace_id,
@@ -95,6 +153,8 @@ class SendMessage(Action):
             body=rendered.body,
             subject=rendered.subject,
             purpose=Purpose(cfg.purpose),
+            cc=cfg.cc if email else [],
+            channel_account_id=cfg.channel_account_id if email else None,
             # The same step of the same enrollment always has the same key: a retry after a
             # crash finds the first send instead of sending twice.
             idempotency_key=f"wf:{ctx.enrollment.pk}:{ctx.enrollment.current_step}",

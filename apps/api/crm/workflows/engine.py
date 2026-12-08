@@ -63,6 +63,7 @@ def enroll(
     contact_id: uuid.UUID,
     *,
     source: str = "manual",
+    context: dict[str, str] | None = None,
 ) -> Enrollment | None:
     """Put a contact into a workflow. Returns ``None`` when the rules say they may not enter."""
     contacts.get_contact(workspace_id, contact_id)
@@ -91,7 +92,7 @@ def enroll(
             version=version,
             contact_id=contact_id,
             current_step=str(version.definition["start"]),
-            context={"source": source},
+            context={**(context or {}), "source": source},
         )
         _kick(enrollment)
     return enrollment

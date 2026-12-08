@@ -7,6 +7,9 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
+from core.errors import NotFoundError
+from crm.pipelines import services as pipelines
+
 
 class Empty(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -25,6 +28,43 @@ class Trigger:
 
     def matches(self, data: dict[str, Any], config: dict[str, Any]) -> bool:
         return True
+
+    def context(self, data: dict[str, Any]) -> dict[str, str]:
+        """What the enrolment keeps of the event, for its steps to use."""
+        raw = data.get("opportunity_id")
+        return {"opportunity_id": str(raw)} if raw else {}
+
+    @property
+    def has_deal(self) -> bool:
+        return self.event_type.startswith("crm.opportunity.")
+
+    def check(self, workspace_id: uuid.UUID, config: dict[str, Any]) -> dict[str, str]:
+        """Settings that name records of the workspace that are not there."""
+        return {}
+
+
+class OpportunityCreated(Trigger):
+    key = "opportunity_created"
+    event_type = "crm.opportunity.created"
+
+    class Config(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        pipeline_id: uuid.UUID
+
+    config_model = Config
+
+    def matches(self, data: dict[str, Any], config: dict[str, Any]) -> bool:
+        # An import of old deals must not write to every customer in the file.
+        return not data.get("imported") and str(data.get("pipeline_id")) == str(
+            config["pipeline_id"]
+        )
+
+    def check(self, workspace_id: uuid.UUID, config: dict[str, Any]) -> dict[str, str]:
+        try:
+            pipelines.get_pipeline(workspace_id, uuid.UUID(str(config["pipeline_id"])))
+        except NotFoundError:
+            return {"pipeline_id": "unknown_pipeline"}
+        return {}
 
 
 class ContactCreated(Trigger):
@@ -143,5 +183,6 @@ for _cls in (
     InboundMessage,
     LeadCaptured,
     MissedCall,
+    OpportunityCreated,
 ):
     register(_cls())

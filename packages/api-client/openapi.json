@@ -2518,6 +2518,18 @@
             "title": "Purpose",
             "type": "string"
           },
+          "signature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
+          },
           "subject": {
             "default": "",
             "title": "Subject",
@@ -2645,6 +2657,18 @@
             ],
             "title": "Scheduled At"
           },
+          "signature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
+          },
           "started_at": {
             "anyOf": [
               {
@@ -2704,6 +2728,7 @@
           "batch_size",
           "batch_interval_seconds",
           "channel_account_id",
+          "signature_id",
           "started_at",
           "finished_at",
           "created_at"
@@ -2802,6 +2827,18 @@
               }
             ],
             "title": "Purpose"
+          },
+          "signature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
           },
           "subject": {
             "anyOf": [
@@ -12065,6 +12102,14 @@
             "title": "Body",
             "type": "string"
           },
+          "cc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
           "channel": {
             "title": "Channel",
             "type": "string"
@@ -17379,9 +17424,34 @@
             "title": "Body",
             "type": "string"
           },
+          "cc": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cc",
+            "type": "array"
+          },
           "channel": {
             "title": "Channel",
             "type": "string"
+          },
+          "channel_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Account Id"
+          },
+          "default_sender": {
+            "default": false,
+            "title": "Default Sender",
+            "type": "boolean"
           },
           "idempotency_key": {
             "default": "",
@@ -17392,6 +17462,18 @@
             "default": "transactional",
             "title": "Purpose",
             "type": "string"
+          },
+          "signature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
           },
           "subject": {
             "default": "",
@@ -17439,6 +17521,52 @@
           "created_at"
         ],
         "title": "SendOut",
+        "type": "object"
+      },
+      "SenderOptionOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "kind",
+          "email",
+          "name",
+          "mine",
+          "available"
+        ],
+        "title": "SenderOptionOut",
         "type": "object"
       },
       "SendingDomainIn": {
@@ -17632,6 +17760,58 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SignatureIn": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "body"
+        ],
+        "title": "SignatureIn",
+        "type": "object"
+      },
+      "SignatureOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "body",
+          "is_default"
+        ],
+        "title": "SignatureOut",
         "type": "object"
       },
       "SignupIn": {
@@ -32323,6 +32503,44 @@
         ]
       }
     },
+    "/api/v1/crm/email/senders": {
+      "get": {
+        "description": "Where an email can be sent from: the choice offered wherever one is written.",
+        "operationId": "crm_email_senders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SenderOptionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "List Senders",
+        "tags": [
+          "crm-mailboxes"
+        ]
+      }
+    },
     "/api/v1/crm/email/sending-domain": {
       "delete": {
         "operationId": "crm_sending_domain_remove",
@@ -32492,6 +32710,173 @@
         "summary": "Check Sending Domain",
         "tags": [
           "crm-mailboxes"
+        ]
+      }
+    },
+    "/api/v1/crm/email/signatures": {
+      "get": {
+        "operationId": "crm_signatures_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignatureOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "List Signatures",
+        "tags": [
+          "crm-templates"
+        ]
+      },
+      "post": {
+        "operationId": "crm_signatures_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Create Signature",
+        "tags": [
+          "crm-templates"
+        ]
+      }
+    },
+    "/api/v1/crm/email/signatures/{signature_id}": {
+      "delete": {
+        "operationId": "crm_signatures_archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signature_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Signature Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Archive Signature",
+        "tags": [
+          "crm-templates"
+        ]
+      },
+      "put": {
+        "operationId": "crm_signatures_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signature_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Signature Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "TokenAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Update Signature",
+        "tags": [
+          "crm-templates"
         ]
       }
     },
@@ -39283,7 +39668,18 @@
       "get": {
         "description": "Every merge field the workspace can use, for the editor's picker.",
         "operationId": "crm_template_fields",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deal",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Deal",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

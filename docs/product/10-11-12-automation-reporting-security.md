@@ -5,6 +5,11 @@ Status: draft   Owner: Ahmad   Phases: 7, 8   Source: ghl-spec sections 11, 14; 
 Workflows with versions; a data-driven trigger registry (one class per trigger) and action registry; durable scheduled steps and event waits; stop on reply; quiet hours; execution log per contact. Every send goes through the gateway; agents reach workflows only through `ProposedAction`.
 Acceptance: a contact enrolled twice with re-entry off runs once; a wait step survives a worker restart; a failed step retries with backoff then lands in the dead-letter table.
 
+### Email when an opportunity is created
+The `opportunity_created` trigger is bound to one pipeline; deals brought in by an import do not start it. The `send_message` step takes subject, body, `{{opportunity.*}}` merge fields, CC, sender and signature. The workflow's "enter again" setting decides whether a contact's second deal sends again.
+
+Shared by composing, replies, campaigns and automations: signatures (`/crm/email/signatures`), the sender list (`/crm/email/senders`). CC is for transactional email only, at most `APP_CRM_EMAIL_CC_MAX` addresses; suppressed addresses are left out, and a copied message carries no one-click unsubscribe header. Campaigns take a signature and a sender, not CC. A message with copies is rated as one message.
+
 ## Reporting (phase 8)
 Event-fed analytics tables: first response time, delivery by channel and error, pipeline value and conversion, attribution by source, agent performance. Stage and status histories are stored, not only current values.
 Acceptance: first response time is computed when the first outbound after an inbound is written.
