@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
@@ -14,6 +15,10 @@ class WorkflowStatus(models.TextChoices):
     PAUSED = "paused"  # nobody new enters; people already inside carry on
 
 
+def default_repeat_gap() -> int:
+    return int(settings.CRM_WORKFLOW_REPEAT_GAP_HOURS)
+
+
 class Workflow(TenantModel):
     name = models.CharField(max_length=100)
     status = models.CharField(
@@ -21,6 +26,8 @@ class Workflow(TenantModel):
     )
     reenter = models.BooleanField(default=False)
     stop_on_reply = models.BooleanField(default=True)
+    # For automations started by a new opportunity: hours before one contact may start it again.
+    repeat_gap_hours = models.PositiveIntegerField(default=default_repeat_gap)
     published_version = models.ForeignKey(
         "WorkflowVersion", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

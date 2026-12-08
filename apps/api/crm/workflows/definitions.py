@@ -16,6 +16,7 @@ from crm.plans import services as plans
 from crm.workflows import actions, triggers
 from crm.workflows.models import Workflow, WorkflowStatus, WorkflowVersion
 
+MAX_GAP_HOURS = 8760
 NAME_LIMIT = 100
 ON_PATH, FINISHED = 1, 2  # depth-first search marks for the cycle check
 STEP_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,59}$")
@@ -169,8 +170,13 @@ def update_settings(
     name: str | None = None,
     reenter: bool | None = None,
     stop_on_reply: bool | None = None,
+    repeat_gap_hours: int | None = None,
 ) -> Workflow:
     workflow = get_workflow(workspace_id, workflow_id)
+    if repeat_gap_hours is not None:
+        if not 0 <= repeat_gap_hours <= MAX_GAP_HOURS:
+            raise ValidationFailedError("invalid_repeat_gap")
+        workflow.repeat_gap_hours = repeat_gap_hours
     if name is not None:
         cleaned = " ".join(name.split())
         if not cleaned or len(cleaned) > NAME_LIMIT:

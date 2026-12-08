@@ -43,6 +43,8 @@ class MessageOut(Schema):
     direction: str
     subject: str
     body: str
+    # A designed email, to show it as it was sent; "" for plain text.
+    html: str = ""
     cc: list[str] = []
     attachments: list[dict[str, Any]]
     status: str

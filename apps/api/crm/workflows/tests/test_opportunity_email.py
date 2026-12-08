@@ -2,9 +2,11 @@
 
 import json
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
 from audit.actors import Actor
 from audit.outbox import dispatch_batch
@@ -332,6 +334,7 @@ def test_a_designed_message_is_cleaned_filled_and_sent(workspace, person, pipeli
     assert 'href="https://book.example.test"' in page
     assert "Book Appointment (https://book.example.test)" in message.body
     assert "<" not in message.body
+    assert message.html == page  # what the conversation shows
 
 
 def test_a_link_taken_from_a_field_must_still_be_safe(workspace, person):
@@ -358,3 +361,60 @@ def test_a_designed_message_is_email_only_and_checks_fields(workspace, pipeline)
     ):
         with pytest.raises(ValidationFailedError):
             publish(workspace, flow(workspace, pipeline.pk, **config))
+
+
+def test_the_shown_form_of_an_email_keeps_the_signature_design():
+    plain = Message(body="Hi", options={})
+    assert plain.html == ""
+    signed = Message(
+        body="Hi <you>\nthere\n\nAngela",
+        options={"signature_html": "<b>Angela</b>", "signature_text": "Angela"},
+    )
+    assert signed.html == "Hi &lt;you&gt;<br>there<br><br><b>Angela</b>"
+
+
+def test_history_names_the_person(workspace, owner, person, pipeline):
+    workflow = publish(workspace, flow(workspace, pipeline.pk))
+    new_deal(workspace, person, pipeline)
+    path = f"/workflows/{workflow.pk}/enrollments"
+    response = api(logged(owner), "get", path, workspace)
+    assert [row["contact_name"] for row in response.json()] == [str(person)]
+
+
+def history(workflow):
+    rows = Enrollment.objects.filter(workflow=workflow).order_by("created_at", "id")
+    return [row.exit_reason for row in rows]
+
+
+def age(workflow, hours):
+    Enrollment.objects.filter(workflow=workflow).update(
+        created_at=timezone.now() - timedelta(hours=hours)
+    )
+
+
+def test_each_new_lead_counts_but_not_twice_within_the_gap(workspace, person, pipeline, fake_email):
+    workflow = publish(workspace, flow(workspace, pipeline.pk))
+    new_deal(workspace, person, pipeline)
+    run_all()
+    new_deal(workspace, person, pipeline)  # a second job a moment later
+    run_all()
+    assert Message.objects.for_workspace(workspace.pk).count() == 1
+    assert history(workflow) == ["", "recent_lead"]
+
+    age(workflow, 25)
+    new_deal(workspace, person, pipeline)
+    run_all()
+    assert Message.objects.for_workspace(workspace.pk).count() == 2
+
+
+def test_the_gap_is_a_setting_of_the_automation(workspace, owner, person, pipeline, fake_email):
+    workflow = publish(workspace, flow(workspace, pipeline.pk))
+    path = f"/workflows/{workflow.pk}"
+    client = logged(owner)
+    assert api(client, "patch", path, workspace, {"repeat_gap_hours": -1}).status_code == 422
+    changed = api(client, "patch", path, workspace, {"repeat_gap_hours": 0})
+    assert changed.json()["repeat_gap_hours"] == 0
+    for _ in range(2):
+        new_deal(workspace, person, pipeline)
+        run_all()
+    assert Message.objects.for_workspace(workspace.pk).count() == 2

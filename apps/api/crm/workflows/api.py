@@ -32,6 +32,7 @@ class WorkflowPatch(Schema):
     name: str | None = None
     reenter: bool | None = None
     stop_on_reply: bool | None = None
+    repeat_gap_hours: int | None = None
 
 
 class WorkflowOut(Schema):
@@ -40,6 +41,7 @@ class WorkflowOut(Schema):
     status: str
     reenter: bool
     stop_on_reply: bool
+    repeat_gap_hours: int
     published_number: int | None
     has_draft: bool
 
@@ -67,6 +69,7 @@ class EnrollmentOut(Schema):
     workflow_id: uuid.UUID
     workflow_name: str
     contact_id: uuid.UUID
+    contact_name: str
     status: str
     current_step: str
     wake_at: datetime | None
@@ -103,6 +106,7 @@ def _workflow(row: Workflow) -> WorkflowOut:
         status=row.status,
         reenter=row.reenter,
         stop_on_reply=row.stop_on_reply,
+        repeat_gap_hours=row.repeat_gap_hours,
         published_number=row.published_version.number if row.published_version else None,
         has_draft=bool(latest and latest.published_at is None),
     )
@@ -114,6 +118,7 @@ def _enrollment(row: Enrollment) -> EnrollmentOut:
         workflow_id=row.workflow_id,
         workflow_name=row.workflow.name,
         contact_id=row.contact_id,
+        contact_name=str(row.contact),
         status=row.status,
         current_step=row.current_step,
         wake_at=row.wake_at,
@@ -262,7 +267,10 @@ def workflow_enrollments(
     m = resolve_workspace(request, Permission.CRM_MANAGE_AUTOMATION)
     definitions.get_workflow(m.workspace_id, workflow_id)
     rows = Enrollment.objects.for_workspace(m.workspace_id).filter(workflow_id=workflow_id)
-    return [_enrollment(r) for r in rows.select_related("workflow")[: max(1, min(limit, 200))]]
+    return [
+        _enrollment(r)
+        for r in rows.select_related("workflow", "contact")[: max(1, min(limit, 200))]
+    ]
 
 
 @router.get(
@@ -274,7 +282,7 @@ def contact_enrollments(request: HttpRequest, contact_id: uuid.UUID) -> list[Enr
     m = resolve_workspace(request, Permission.CRM_VIEW)
     contacts.get_visible_contact(m, contact_id)
     rows = Enrollment.objects.for_workspace(m.workspace_id).filter(contact_id=contact_id)
-    return [_enrollment(r) for r in rows.select_related("workflow")[:100]]
+    return [_enrollment(r) for r in rows.select_related("workflow", "contact")[:100]]
 
 
 @router.get(

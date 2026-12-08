@@ -37,6 +37,7 @@ def _enrol_matching(envelope: EventEnvelope, event_type: str) -> None:
                 contact_id,
                 source=trigger.key,
                 context=trigger.context(envelope.data),
+                per_deal=trigger.per_deal,
             )
         except NotFoundError:
             continue  # the contact was erased before the event was handled

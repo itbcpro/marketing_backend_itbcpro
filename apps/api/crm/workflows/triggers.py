@@ -21,6 +21,8 @@ class Trigger:
     key: ClassVar[str]
     event_type: ClassVar[str]
     config_model: ClassVar[type[BaseModel]] = Empty
+    # Entry is counted per opportunity, not once per contact.
+    per_deal: ClassVar[bool] = False
 
     def contact_id(self, data: dict[str, Any]) -> uuid.UUID | None:
         raw = data.get("contact_id")
@@ -46,6 +48,7 @@ class Trigger:
 class OpportunityCreated(Trigger):
     key = "opportunity_created"
     event_type = "crm.opportunity.created"
+    per_deal = True
 
     class Config(BaseModel):
         model_config = ConfigDict(extra="forbid")

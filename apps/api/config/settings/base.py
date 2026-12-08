@@ -278,6 +278,7 @@ CRM_RECORDING_RETENTION_DAYS = env.crm_recording_retention_days
 CRM_REPORT_DEFAULT_DAYS = env.crm_report_default_days
 CRM_REPORT_MAX_DAYS = env.crm_report_max_days
 CRM_WORKFLOW_MAX_STEPS = env.crm_workflow_max_steps
+CRM_WORKFLOW_REPEAT_GAP_HOURS = env.crm_workflow_repeat_gap_hours
 CRM_WORKFLOW_MAX_WAIT_DAYS = env.crm_workflow_max_wait_days
 CRM_WORKFLOW_RUN_STEP_LIMIT = env.crm_workflow_run_step_limit
 CRM_WORKFLOW_MAX_ATTEMPTS = env.crm_workflow_max_attempts

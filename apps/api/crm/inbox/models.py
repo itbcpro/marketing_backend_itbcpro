@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from html import escape
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -128,6 +130,18 @@ class Message(TenantModel):
     def cc(self) -> list[str]:
         """The copy addresses of an email (kept with the send options)."""
         return list(self.options.get("cc") or [])
+
+    @property
+    def html(self) -> str:
+        """The designed form of an outgoing email, without tracking; "" for plain text."""
+        if composed := self.options.get("body_html"):
+            return str(composed)
+        design = self.options.get("signature_html")
+        if not design:
+            return ""
+        written = self.body.removesuffix(f"\n\n{self.options.get('signature_text', '')}")
+        lines = escape(written).replace("\n", "<br>")
+        return f"{lines}<br><br>{design}"
 
     class Meta:
         constraints = [

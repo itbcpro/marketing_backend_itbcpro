@@ -15,7 +15,7 @@ from typing import Any
 from celery import current_app
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from core.errors import DomainError, NotFoundError
@@ -39,6 +39,10 @@ RETRY_CAP_SECONDS = 3600
 RESUME_KEY = "resume"
 RETRY_KEY = "retrying"
 FINISHED = "finished"
+# Why a new opportunity did not start the automation; shown in its history.
+RECENT_LEAD = "recent_lead"
+ALREADY_RUNNING = "already_running"
+SKIPPED = (RECENT_LEAD, ALREADY_RUNNING)
 
 
 def _dispatch(workspace_id: uuid.UUID, enrollment_id: uuid.UUID) -> None:
@@ -64,8 +68,13 @@ def enroll(
     *,
     source: str = "manual",
     context: dict[str, str] | None = None,
+    per_deal: bool = False,
 ) -> Enrollment | None:
-    """Put a contact into a workflow. Returns ``None`` when the rules say they may not enter."""
+    """Put a contact into a workflow. Returns ``None`` when the rules say they may not enter.
+
+    ``per_deal``: every opportunity counts on its own, but one contact is not started twice
+    within the workflow's gap. Such a skip is kept in the history.
+    """
     contacts.get_contact(workspace_id, contact_id)
     with transaction.atomic():
         workflow = (
@@ -81,9 +90,15 @@ def enroll(
         ):
             return None
         past = Enrollment.objects.filter(workflow=workflow, contact_id=contact_id)
-        if past.filter(status__in=OPEN_STATUSES).exists():
-            return None
-        if not workflow.reenter and past.exists():
+        deal = (context or {}).get("opportunity_id") if per_deal else None
+        skip = ""
+        if deal:
+            if past.filter(context__opportunity_id=deal).exists():
+                return None
+            skip = _skip_reason(workflow, past)
+        elif past.filter(status__in=OPEN_STATUSES).exists() or (
+            not workflow.reenter and past.exists()
+        ):
             return None
         version = workflow.published_version
         enrollment = Enrollment.objects.create(
@@ -93,9 +108,23 @@ def enroll(
             contact_id=contact_id,
             current_step=str(version.definition["start"]),
             context={**(context or {}), "source": source},
+            status=EnrollmentStatus.EXITED if skip else EnrollmentStatus.ACTIVE,
+            exit_reason=skip,
+            finished_at=timezone.now() if skip else None,
         )
+        if skip:
+            return None
         _kick(enrollment)
     return enrollment
+
+
+def _skip_reason(workflow: Workflow, past: QuerySet[Enrollment]) -> str:
+    if past.filter(status__in=OPEN_STATUSES).exists():
+        return ALREADY_RUNNING
+    since = timezone.now() - timedelta(hours=workflow.repeat_gap_hours)
+    # Skips and failures reached nobody, so they do not push the gap forward.
+    reached = past.exclude(exit_reason__in=SKIPPED).exclude(status=EnrollmentStatus.FAILED)
+    return RECENT_LEAD if reached.filter(created_at__gt=since).exists() else ""
 
 
 def exit_enrollment(enrollment: Enrollment, reason: str) -> None:

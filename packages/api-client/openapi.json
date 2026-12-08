@@ -6119,6 +6119,10 @@
             "title": "Contact Id",
             "type": "string"
           },
+          "contact_name": {
+            "title": "Contact Name",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -6180,6 +6184,7 @@
           "workflow_id",
           "workflow_name",
           "contact_id",
+          "contact_name",
           "status",
           "current_step",
           "wake_at",
@@ -12120,6 +12125,11 @@
           },
           "error_code": {
             "title": "Error Code",
+            "type": "string"
+          },
+          "html": {
+            "default": "",
+            "title": "Html",
             "type": "string"
           },
           "id": {
@@ -23353,6 +23363,10 @@
             "title": "Reenter",
             "type": "boolean"
           },
+          "repeat_gap_hours": {
+            "title": "Repeat Gap Hours",
+            "type": "integer"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -23368,6 +23382,7 @@
           "status",
           "reenter",
           "stop_on_reply",
+          "repeat_gap_hours",
           "published_number",
           "has_draft"
         ],
@@ -23397,6 +23412,17 @@
               }
             ],
             "title": "Reenter"
+          },
+          "repeat_gap_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Gap Hours"
           },
           "stop_on_reply": {
             "anyOf": [

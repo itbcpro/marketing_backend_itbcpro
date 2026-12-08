@@ -187,6 +187,7 @@ class Settings(BaseSettings):
     crm_report_default_days: int = Field(default=30, ge=1, le=366)
     crm_report_max_days: int = Field(default=366, ge=1, le=3660)
     crm_workflow_max_steps: int = Field(default=100, ge=1, le=500)
+    crm_workflow_repeat_gap_hours: int = Field(default=24, ge=0, le=8760)
     crm_workflow_max_wait_days: int = Field(default=365, ge=1, le=3650)
     crm_workflow_run_step_limit: int = Field(default=50, ge=1, le=500)
     crm_workflow_max_attempts: int = Field(default=5, ge=1, le=20)
