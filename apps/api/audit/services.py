@@ -114,3 +114,13 @@ def list_chains() -> list[uuid.UUID]:
 
 def occurred_since(moment: datetime) -> int:
     return AuditEvent.objects.filter(occurred_at__gte=moment).count()
+
+
+def count_by_actor(workspace_id: uuid.UUID, actor: Actor, *, since: datetime) -> int:
+    """How many events one actor recorded in a workspace since ``since``."""
+    return AuditEvent.objects.filter(
+        workspace_id=workspace_id,
+        actor_type=actor.type,
+        actor_id=actor.id,
+        occurred_at__gte=since,
+    ).count()

@@ -7,7 +7,7 @@ configuration stops the process at startup with a readable list of problems.
 import base64
 import binascii
 from functools import lru_cache
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, get_args
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, ValidationError, model_validator
@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["dev", "test", "staging", "prod"]
 JwtAlgorithm = Literal["EdDSA", "ES256", "RS256"]
+AgentField = Literal["priority", "tags", "expected_close_date"]
 
 DEFAULT_PROVIDER_API_VERSIONS: dict[str, str] = {
     "meta": "v26.0",
@@ -168,6 +169,14 @@ class Settings(BaseSettings):
     crm_merge_undo_hours: int = Field(default=72, ge=0, le=720)
     crm_stale_deal_days: int = Field(default=14, ge=1, le=365)
     crm_insights_days: int = Field(default=90, ge=1, le=730)
+    crm_agent_access_enabled: bool = True
+    crm_agent_editable_fields: list[AgentField] = Field(
+        default_factory=lambda: list[AgentField](get_args(AgentField))
+    )
+    crm_agent_token_default_days: int = Field(default=30, ge=1, le=365)
+    crm_agent_token_max_days: int = Field(default=90, ge=1, le=365)
+    crm_agent_writes_per_hour: int = Field(default=60, ge=1, le=10000)
+    crm_agent_writes_per_day: int = Field(default=300, ge=1, le=100000)
     crm_digest_min_age_minutes: int = Field(default=60, ge=1, le=1440)
     crm_twilio_api_base: str = Field(default="https://api.twilio.com")
     crm_sms_timeout_seconds: float = Field(default=15.0, gt=0, le=60)

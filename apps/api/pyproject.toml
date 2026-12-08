@@ -219,7 +219,7 @@ name = "Channel adapters are reached only through the send gateway"
 type = "forbidden"
 source_modules = [
     "crm.contacts", "crm.fields", "crm.consent", "crm.activity", "crm.lists", "crm.inbox", "crm.events",
-    "crm.templates", "crm.campaigns", "crm.usage", "crm.pipelines", "crm.webhooks", "crm.notifications", "crm.sms", "crm.voice", "crm.meta", "crm.leads", "crm.workflows", "crm.reports", "crm.privacy", "crm.ops", "crm.plans", "crm.billing", "crm.tracking",
+    "crm.templates", "crm.campaigns", "crm.usage", "crm.pipelines", "crm.webhooks", "crm.notifications", "crm.sms", "crm.voice", "crm.meta", "crm.leads", "crm.workflows", "crm.reports", "crm.privacy", "crm.ops", "crm.plans", "crm.billing", "crm.tracking", "crm.agent_access",
 ]
 forbidden_modules = ["crm.channels"]
 ignore_imports = ["crm.**.tests.** -> **"]

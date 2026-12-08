@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "crm.plans",
     "crm.billing",
     "crm.tracking",
+    "crm.agent_access",
     "crm.campaigns",
     "crm.usage",
 ]
@@ -259,6 +260,12 @@ CRM_DEFAULT_LAW_PROFILE = env.crm_default_law_profile
 CRM_MERGE_UNDO_HOURS = env.crm_merge_undo_hours
 CRM_STALE_DEAL_DAYS = env.crm_stale_deal_days
 CRM_INSIGHTS_DAYS = env.crm_insights_days
+CRM_AGENT_ACCESS_ENABLED = env.crm_agent_access_enabled
+CRM_AGENT_EDITABLE_FIELDS = env.crm_agent_editable_fields
+CRM_AGENT_TOKEN_DEFAULT_DAYS = env.crm_agent_token_default_days
+CRM_AGENT_TOKEN_MAX_DAYS = env.crm_agent_token_max_days
+CRM_AGENT_WRITES_PER_HOUR = env.crm_agent_writes_per_hour
+CRM_AGENT_WRITES_PER_DAY = env.crm_agent_writes_per_day
 CRM_DIGEST_MIN_AGE_MINUTES = env.crm_digest_min_age_minutes
 CRM_TWILIO_API_BASE = env.crm_twilio_api_base
 CRM_SMS_TIMEOUT_SECONDS = env.crm_sms_timeout_seconds

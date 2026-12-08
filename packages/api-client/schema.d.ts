@@ -1830,6 +1830,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm-agent/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deals */
+        get: operations["crm_agent_deals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-agent/deals/{deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal */
+        get: operations["crm_agent_deals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Deal */
+        patch: operations["crm_agent_deals_update"];
+        trace?: never;
+    };
+    "/api/v1/crm-agent/deals/{deal_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Deal */
+        post: operations["crm_agent_deals_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-agent/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pipeline */
+        get: operations["crm_agent_pipeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm-public/hooks/{public_id}": {
         parameters: {
             query?: never;
@@ -1841,6 +1910,26 @@ export interface paths {
         put?: never;
         /** Receive */
         post: operations["crm_public_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-public/mailgun/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mailgun Event
+         * @description Mailgun's bounce and complaint notices for mail sent through the platform account.
+         */
+        post: operations["crm_public_mailgun_events"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1865,6 +1954,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm-public/sms/platform/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Platform Callback
+         * @description Replies and delivery reports for numbers of the platform's own Twilio account.
+         */
+        post: operations["crm_public_sms_platform"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm-public/sms/twilio/{public_id}/{kind}": {
         parameters: {
             query?: never;
@@ -1876,6 +1985,23 @@ export interface paths {
         put?: never;
         /** Callback */
         post: operations["crm_public_sms_twilio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-public/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive */
+        post: operations["crm_public_stripe_webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1952,6 +2078,41 @@ export interface paths {
         /** Callback */
         post: operations["crm_public_voice_twilio"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/agent-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tokens */
+        get: operations["crm_agent_tokens_list"];
+        put?: never;
+        /** Create Token */
+        post: operations["crm_agent_tokens_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/agent-tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Token */
+        delete: operations["crm_agent_tokens_revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2141,6 +2302,27 @@ export interface paths {
         put?: never;
         /** Pause Campaign */
         post: operations["crm_campaigns_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/campaigns/{campaign_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campaign People
+         * @description Who is behind each number of the report: sent, delivered, opened, clicked, bounced,
+         *     complained, unsubscribed, failed, blocked or still pending.
+         */
+        get: operations["crm_campaigns_people"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2464,6 +2646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/contacts/{contact_id}/consent/dnd": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do Not Disturb
+         * @description Do not disturb: opt the contact out of every channel and purpose at once.
+         */
+        post: operations["crm_consent_do_not_disturb"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/contacts/{contact_id}/consent/export": {
         parameters: {
             query?: never;
@@ -2699,6 +2901,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/email/dns-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dns Health Check
+         * @description Judge the SPF, DKIM and DMARC a domain publishes, with a code and fix hint per problem.
+         */
+        post: operations["crm_email_dns_health"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/email/domains": {
         parameters: {
             query?: never;
@@ -2746,6 +2968,259 @@ export interface paths {
         /** Verify Domain */
         post: operations["crm_domains_verify"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mailboxes */
+        get: operations["crm_mailboxes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Oauth Start */
+        post: operations["crm_mailboxes_oauth_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Providers Available */
+        get: operations["crm_mailboxes_providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/smtp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Smtp */
+        post: operations["crm_mailboxes_connect_smtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/{mailbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Mailbox */
+        patch: operations["crm_mailboxes_update"];
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/{mailbox_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Mailbox */
+        post: operations["crm_mailboxes_disconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/mailboxes/{mailbox_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Mailbox
+         * @description Check the connection works now: an SMTP login, or a token refresh for OAuth mailboxes.
+         */
+        post: operations["crm_mailboxes_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sender
+         * @description How mail sent through the platform looks: the name and the reply-to address.
+         */
+        get: operations["crm_email_sender_get"];
+        /** Put Sender */
+        put: operations["crm_email_sender_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Senders
+         * @description Where an email can be sent from: the choice offered wherever one is written.
+         */
+        get: operations["crm_email_senders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/sending-domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sending Domain */
+        get: operations["crm_sending_domain"];
+        put?: never;
+        /** Add Sending Domain */
+        post: operations["crm_sending_domain_add"];
+        /** Remove Sending Domain */
+        delete: operations["crm_sending_domain_remove"];
+        options?: never;
+        head?: never;
+        /** Set Sending Address */
+        patch: operations["crm_sending_domain_sender"];
+        trace?: never;
+    };
+    "/api/v1/crm/email/sending-domain/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Sending Domain */
+        post: operations["crm_sending_domain_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/signature-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Signature Image */
+        post: operations["crm_signature_image_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Signatures */
+        get: operations["crm_signatures_list"];
+        put?: never;
+        /** Create Signature */
+        post: operations["crm_signatures_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/email/signatures/{signature_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Signature */
+        put: operations["crm_signatures_update"];
+        post?: never;
+        /** Archive Signature */
+        delete: operations["crm_signatures_archive"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2987,6 +3462,29 @@ export interface paths {
         get: operations["crm_inbox_channels"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/inbox/contacts/{contact_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send To Contact
+         * @description Write to a contact who may have no conversation yet; the first send starts one.
+         *
+         *     Goes through the same gateway as a reply, so consent, suppression, the sender's own mailbox and
+         *     its daily limit all apply. A blocked message is stored and returned with its reason (201).
+         */
+        post: operations["crm_inbox_send_to_contact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4115,6 +4613,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/reports/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Report
+         * @description What each person did in the period, and the deals they hold now.
+         */
+        get: operations["crm_report_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reports/team/{user_id}/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Deals
+         * @description One person's deals: how long each has been open and the latest thing that happened.
+         */
+        get: operations["crm_report_team_deals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/settings": {
         parameters: {
             query?: never;
@@ -4688,6 +5226,58 @@ export interface paths {
         patch: operations["crm_voice_line_update"];
         trace?: never;
     };
+    "/api/v1/crm/wallet/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Card */
+        delete: operations["crm_wallet_remove_card"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/wallet/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["crm_wallet_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/wallet/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["crm_wallet_settings"];
+        /** Put Rule */
+        put: operations["crm_wallet_rule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/webhooks": {
         parameters: {
             query?: never;
@@ -5240,6 +5830,255 @@ export interface paths {
          */
         get: operations["meta_status"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mailbox-oauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["platform_mailbox_oauth"];
+        /** Save Settings */
+        put: operations["platform_mailbox_oauth_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mailgun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mailgun */
+        get: operations["platform_mailgun"];
+        /** Save Mailgun */
+        put: operations["platform_mailgun_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mailgun/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Mailgun
+         * @description Send one short message through Mailgun with the saved settings.
+         */
+        post: operations["platform_mailgun_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rates */
+        get: operations["platform_rates_list"];
+        put?: never;
+        /** Add Rate */
+        post: operations["platform_rates_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stripe */
+        get: operations["platform_stripe_get"];
+        /** Put Stripe */
+        put: operations["platform_stripe_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/stripe/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Stripe */
+        post: operations["platform_stripe_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tenants */
+        get: operations["platform_tenants"];
+        put?: never;
+        /** Create Tenant */
+        post: operations["platform_tenant_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tenant */
+        get: operations["platform_tenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Tenant Active */
+        patch: operations["platform_tenant_set_active"];
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Members */
+        get: operations["platform_tenant_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}/members/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Member Mfa */
+        post: operations["platform_member_reset_mfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Owner */
+        post: operations["platform_tenant_add_owner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}/sms-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Numbers */
+        get: operations["platform_sms_numbers"];
+        put?: never;
+        /** Assign Number */
+        post: operations["platform_sms_number_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{workspace_id}/sms-numbers/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Release Number */
+        delete: operations["platform_sms_number_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/twilio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Twilio */
+        get: operations["platform_twilio_get"];
+        /** Put Twilio */
+        put: operations["platform_twilio_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6004,6 +6843,93 @@ export interface paths {
         get: operations["instagram_public_media"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Staff */
+        get: operations["staff_list"];
+        put?: never;
+        /** Create Staff */
+        post: operations["staff_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Roles */
+        get: operations["staff_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Staff */
+        delete: operations["staff_remove"];
+        options?: never;
+        head?: never;
+        /** Update Staff */
+        patch: operations["staff_update"];
+        trace?: never;
+    };
+    "/api/v1/staff/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Mfa */
+        post: operations["staff_reset_mfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{user_id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["staff_reset_password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8032,6 +8958,63 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * AgentDealOut
+         * @description No contact, owner, source or custom fields: the agent gets only what it needs.
+         */
+        AgentDealOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Expected Close Date */
+            expected_close_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Stage Change At
+             * Format: date-time
+             */
+            last_stage_change_at: string;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: string;
+            /**
+             * Stage Id
+             * Format: uuid
+             */
+            stage_id: string;
+            /** Status */
+            status: string;
+            /** Tags */
+            tags: string[];
+            /** Value Micros */
+            value_micros: number;
+        };
+        /** AgentDealPatch */
+        AgentDealPatch: {
+            /** Expected Close Date */
+            expected_close_date?: string | null;
+            /** Priority */
+            priority?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+        };
+        /** AgentMoveIn */
+        AgentMoveIn: {
+            /**
+             * Stage Id
+             * Format: uuid
+             */
+            stage_id: string;
+        };
         /** AgentOut */
         AgentOut: {
             /** Enabled */
@@ -8053,6 +9036,79 @@ export interface components {
             title: string;
             /** Tools */
             tools: string[];
+        };
+        /** AgentPipelineOut */
+        AgentPipelineOut: {
+            /** Editable Fields */
+            editable_fields: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Stages */
+            stages: components["schemas"]["AgentStageOut"][];
+        };
+        /** AgentStageOut */
+        AgentStageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+        };
+        /** AgentTokenCreatedOut */
+        AgentTokenCreatedOut: {
+            /** Secret */
+            secret: string;
+            token: components["schemas"]["AgentTokenOut"];
+        };
+        /** AgentTokenIn */
+        AgentTokenIn: {
+            /** Expires In Days */
+            expires_in_days?: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+        };
+        /** AgentTokenOut */
+        AgentTokenOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Revoked At */
+            revoked_at: string | null;
         };
         /** AlertOut */
         AlertOut: {
@@ -8850,6 +9906,8 @@ export interface components {
              * @default marketing
              */
             purpose: string;
+            /** Signature Id */
+            signature_id?: string | null;
             /**
              * Subject
              * @default
@@ -8897,6 +9955,8 @@ export interface components {
             body: string;
             /** Channel */
             channel: string;
+            /** Channel Account Id */
+            channel_account_id: string | null;
             /**
              * Created At
              * Format: date-time
@@ -8915,6 +9975,8 @@ export interface components {
             purpose: string;
             /** Scheduled At */
             scheduled_at: string | null;
+            /** Signature Id */
+            signature_id: string | null;
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -8946,10 +10008,14 @@ export interface components {
             body?: string | null;
             /** Channel */
             channel?: string | null;
+            /** Channel Account Id */
+            channel_account_id?: string | null;
             /** Name */
             name?: string | null;
             /** Purpose */
             purpose?: string | null;
+            /** Signature Id */
+            signature_id?: string | null;
             /** Subject */
             subject?: string | null;
             /** Track Clicks */
@@ -8962,6 +10028,39 @@ export interface components {
             variant_percent?: number | null;
             /** Variant Subject */
             variant_subject?: string | null;
+        };
+        /** CampaignPeopleOut */
+        CampaignPeopleOut: {
+            /** Items */
+            items: components["schemas"]["CampaignPersonOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** CampaignPersonOut */
+        CampaignPersonOut: {
+            /** Address */
+            address: string;
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Name */
+            name: string;
+            /** Outcomes */
+            outcomes: string[];
+            /** Processed At */
+            processed_at: string | null;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Variant */
+            variant: string;
         };
         /** CatalogOut */
         CatalogOut: {
@@ -9834,6 +10933,25 @@ export interface components {
                 [key: string]: string;
             }[];
         };
+        /** DnsHealthIn */
+        DnsHealthIn: {
+            /** Domain */
+            domain: string;
+            /**
+             * Selectors
+             * @default []
+             */
+            selectors: string[];
+        };
+        /** DnsHealthOut */
+        DnsHealthOut: {
+            /** Domain */
+            domain: string;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Status */
+            status: string;
+        };
         /** DomainIn */
         DomainIn: {
             /** Domain */
@@ -10029,6 +11147,28 @@ export interface components {
              */
             reason: string;
         };
+        /** EmailSenderIn */
+        EmailSenderIn: {
+            /**
+             * From Name
+             * @default
+             */
+            from_name: string;
+            /**
+             * Reply To Email
+             * @default
+             */
+            reply_to_email: string;
+        };
+        /** EmailSenderOut */
+        EmailSenderOut: {
+            /** Default Name */
+            default_name: string;
+            /** From Name */
+            from_name: string;
+            /** Reply To Email */
+            reply_to_email: string;
+        };
         /** EmbeddedSignupIn */
         EmbeddedSignupIn: {
             /** Code */
@@ -10098,6 +11238,8 @@ export interface components {
              * Format: uuid
              */
             contact_id: string;
+            /** Contact Name */
+            contact_name: string;
             /**
              * Created At
              * Format: date-time
@@ -10308,6 +11450,21 @@ export interface components {
             namespaces: {
                 [key: string]: string[];
             };
+        };
+        /** FindingOut */
+        FindingOut: {
+            /** Check */
+            check: string;
+            /** Code */
+            code: string;
+            /** Observed */
+            observed: string;
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
+            /** Severity */
+            severity: string;
         };
         /** FlagsIn */
         FlagsIn: {
@@ -12150,6 +13307,208 @@ export interface components {
             /** Value Micros */
             value_micros: number;
         };
+        /**
+         * MailboxOAuthIn
+         * @description Fields left out are unchanged. A secret of "" clears it; a text field of "" falls back.
+         */
+        MailboxOAuthIn: {
+            /** Google Client Id */
+            google_client_id?: string | null;
+            /** Google Client Secret */
+            google_client_secret?: string | null;
+            /** Microsoft Client Id */
+            microsoft_client_id?: string | null;
+            /** Microsoft Client Secret */
+            microsoft_client_secret?: string | null;
+            /** Microsoft Tenant */
+            microsoft_tenant?: string | null;
+            /** Redirect Uri */
+            redirect_uri?: string | null;
+            /** Return Url */
+            return_url?: string | null;
+        };
+        /** MailboxOAuthOut */
+        MailboxOAuthOut: {
+            /** Effective Redirect Uri */
+            effective_redirect_uri: string;
+            /** Effective Return Url */
+            effective_return_url: string;
+            google: components["schemas"]["ProviderOut"];
+            microsoft: components["schemas"]["ProviderOut"];
+            /** Microsoft Tenant */
+            microsoft_tenant: string;
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** Return Url */
+            return_url: string;
+        };
+        /** MailboxOAuthStartIn */
+        MailboxOAuthStartIn: {
+            /** Provider */
+            provider: string;
+            /**
+             * Shared
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Sync
+             * @default false
+             */
+            sync: boolean;
+        };
+        /** MailboxOAuthStartOut */
+        MailboxOAuthStartOut: {
+            /** Url */
+            url: string;
+        };
+        /** MailboxOut */
+        MailboxOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Can Sync */
+            can_sync: boolean;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error */
+            last_error: string;
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Mine */
+            mine: boolean;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Provider */
+            provider: string;
+            /** Sent Today */
+            sent_today: number;
+            /** Shared */
+            shared: boolean;
+            /** Status */
+            status: string;
+            /** Sync Enabled */
+            sync_enabled: boolean;
+        };
+        /** MailboxPatchIn */
+        MailboxPatchIn: {
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /** Display Name */
+            display_name?: string | null;
+            /** Sync Enabled */
+            sync_enabled?: boolean | null;
+        };
+        /** MailboxProvidersOut */
+        MailboxProvidersOut: {
+            /** Oauth */
+            oauth: string[];
+            /** Smtp Ports */
+            smtp_ports: number[];
+            /** Smtp Securities */
+            smtp_securities: string[];
+        };
+        /** MailboxSmtpIn */
+        MailboxSmtpIn: {
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Host */
+            host: string;
+            /** Password */
+            password: string;
+            /** Port */
+            port: number;
+            /** Security */
+            security: string;
+            /**
+             * Shared
+             * @default false
+             */
+            shared: boolean;
+            /** Username */
+            username: string;
+        };
+        /** MailboxTestOut */
+        MailboxTestOut: {
+            /** Code */
+            code: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * MailgunIn
+         * @description Fields left out are unchanged. An API key of "" removes it; it is never returned.
+         */
+        MailgunIn: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** From Email */
+            from_email?: string | null;
+            /** From Name */
+            from_name?: string | null;
+            /** Region */
+            region?: string | null;
+            /** Webhook Key */
+            webhook_key?: string | null;
+        };
+        /** MailgunOut */
+        MailgunOut: {
+            /** Api Key Set */
+            api_key_set: boolean;
+            /** Domain */
+            domain: string;
+            /** Enabled */
+            enabled: boolean;
+            /** From Email */
+            from_email: string;
+            /** From Name */
+            from_name: string;
+            /** Ready */
+            ready: boolean;
+            /** Region */
+            region: string;
+            /** Webhook Events */
+            webhook_events: string[];
+            /** Webhook Key Set */
+            webhook_key_set: boolean;
+            /** Webhook Url */
+            webhook_url: string;
+        };
+        /** MailgunTestIn */
+        MailgunTestIn: {
+            /** To */
+            to: string;
+        };
+        /** MailgunTestOut */
+        MailgunTestOut: {
+            /** Code */
+            code: string;
+            /** Ok */
+            ok: boolean;
+        };
         /** MappingIn */
         MappingIn: {
             /** Mapping */
@@ -12170,6 +13529,8 @@ export interface components {
             full_name: string;
             /** Id */
             id: string;
+            /** Is Platform Admin */
+            is_platform_admin: boolean;
             /** Locale */
             locale: string;
             /** Memberships */
@@ -12178,6 +13539,8 @@ export interface components {
             mfa_enabled: boolean;
             /** Mfa Enrollment Required */
             mfa_enrollment_required: boolean;
+            /** Must Change Password */
+            must_change_password: boolean;
             /** Time Zone */
             time_zone: string;
         };
@@ -12324,12 +13687,22 @@ export interface components {
             }[];
             /** Body */
             body: string;
+            /**
+             * Cc
+             * @default []
+             */
+            cc: string[];
             /** Channel */
             channel: string;
             /** Direction */
             direction: string;
             /** Error Code */
             error_code: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
             /**
              * Id
              * Format: uuid
@@ -13004,6 +14377,25 @@ export interface components {
              */
             connection_id: string;
         };
+        /** OwnerAddIn */
+        OwnerAddIn: {
+            /** Email */
+            email: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+        };
+        /** OwnerCreatedOut */
+        OwnerCreatedOut: {
+            /** Email */
+            email: string;
+            /** Existing User */
+            existing_user: boolean;
+            /** Temporary Password */
+            temporary_password: string | null;
+        };
         /** OwnerRow */
         OwnerRow: {
             /** Lost */
@@ -13662,6 +15054,109 @@ export interface components {
             /** Price Micros */
             price_micros: number;
         };
+        /** PlatformNumberIn */
+        PlatformNumberIn: {
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** PlatformNumberOut */
+        PlatformNumberOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** PlatformRateIn */
+        PlatformRateIn: {
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /** Channel */
+            channel: string;
+            /** Cost Micros */
+            cost_micros: number;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /** Effective From */
+            effective_from?: string | null;
+            /** Price Micros */
+            price_micros: number;
+        };
+        /** PlatformRateOut */
+        PlatformRateOut: {
+            /** Category */
+            category: string;
+            /** Channel */
+            channel: string;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Id */
+            id: string;
+            /** In Force */
+            in_force: boolean;
+            /** Price Micros */
+            price_micros: number;
+        };
+        /** PlatformRatesOut */
+        PlatformRatesOut: {
+            /** Channels */
+            channels: string[];
+            /** Currency */
+            currency: string;
+            /** Rates */
+            rates: components["schemas"]["PlatformRateOut"][];
+        };
+        /**
+         * PlatformTwilioIn
+         * @description Fields left out are unchanged. A token of "" removes it.
+         */
+        PlatformTwilioIn: {
+            /** Account Sid */
+            account_sid?: string | null;
+            /** Auth Token */
+            auth_token?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /** PlatformTwilioOut */
+        PlatformTwilioOut: {
+            /** Account Sid */
+            account_sid: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Inbound Url */
+            inbound_url: string;
+            /** Ready */
+            ready: boolean;
+            /** Status Url */
+            status_url: string;
+            /** Token Set */
+            token_set: boolean;
+        };
         /** PostList */
         PostList: {
             /** Average */
@@ -13803,6 +15298,15 @@ export interface components {
         PromptOut: {
             /** Prompt */
             prompt: string;
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Client Id */
+            client_id: string;
+            /** Secret Set */
+            secret_set: boolean;
+            /** Source */
+            source: string;
         };
         /** PublishIn */
         PublishIn: {
@@ -14339,8 +15843,20 @@ export interface components {
         SendIn: {
             /** Body */
             body: string;
+            /**
+             * Cc
+             * @default []
+             */
+            cc: string[];
             /** Channel */
             channel: string;
+            /** Channel Account Id */
+            channel_account_id?: string | null;
+            /**
+             * Default Sender
+             * @default false
+             */
+            default_sender: boolean;
             /**
              * Idempotency Key
              * @default
@@ -14351,6 +15867,8 @@ export interface components {
              * @default transactional
              */
             purpose: string;
+            /** Signature Id */
+            signature_id?: string | null;
             /**
              * Subject
              * @default
@@ -14376,6 +15894,76 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SenderOptionOut */
+        SenderOptionOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Available */
+            available: boolean;
+            /** Email */
+            email: string;
+            /** Kind */
+            kind: string;
+            /** Mine */
+            mine: boolean;
+            /** Name */
+            name: string;
+        };
+        /** SendingDomainIn */
+        SendingDomainIn: {
+            /** Domain */
+            domain: string;
+            /**
+             * Local Part
+             * @default hello
+             */
+            local_part: string;
+        };
+        /** SendingDomainOut */
+        SendingDomainOut: {
+            /** Address */
+            address: string;
+            /** Checked At */
+            checked_at: string | null;
+            /** Domain */
+            domain: string;
+            /** Local Part */
+            local_part: string;
+            /** Records */
+            records: components["schemas"]["SendingDomainRecordOut"][];
+            /** Status */
+            status: string;
+            /** Verified At */
+            verified_at: string | null;
+        };
+        /** SendingDomainRecordOut */
+        SendingDomainRecordOut: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: string;
+            /** Valid */
+            valid: boolean;
+            /** Value */
+            value: string;
+        };
+        /** SendingDomainSenderIn */
+        SendingDomainSenderIn: {
+            /** Local Part */
+            local_part: string;
+        };
+        /**
+         * SendingDomainStateOut
+         * @description ``domain`` is empty until one is added. ``required`` says marketing through the platform
+         *     waits for it.
+         */
+        SendingDomainStateOut: {
+            domain: components["schemas"]["SendingDomainOut"] | null;
+            /** Required */
+            required: boolean;
+        };
         /** SessionOut */
         SessionOut: {
             /** Current */
@@ -14394,6 +15982,51 @@ export interface components {
             last_seen_at: string;
             /** User Agent */
             user_agent: string;
+        };
+        /** SignatureImageOut */
+        SignatureImageOut: {
+            /** Height */
+            height: number;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+        };
+        /** SignatureIn */
+        SignatureIn: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /** Name */
+            name: string;
+        };
+        /** SignatureOut */
+        SignatureOut: {
+            /** Body */
+            body: string;
+            /** Html */
+            html: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Name */
+            name: string;
         };
         /** SignupIn */
         SignupIn: {
@@ -14736,6 +16369,78 @@ export interface components {
              */
             full: boolean;
         };
+        /** StaffCreateIn */
+        StaffCreateIn: {
+            /** Email */
+            email: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+            /**
+             * Record Scope
+             * @default all
+             */
+            record_scope: string;
+            /**
+             * Role
+             * @default viewer
+             */
+            role: string;
+        };
+        /** StaffCreatedOut */
+        StaffCreatedOut: {
+            /** Invited */
+            invited: boolean;
+            staff: components["schemas"]["StaffOut"] | null;
+            /** Temporary Password */
+            temporary_password: string | null;
+        };
+        /** StaffOut */
+        StaffOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Is You */
+            is_you: boolean;
+            /** Last Login */
+            last_login: string | null;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Record Scope */
+            record_scope: string;
+            /** Role */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** StaffRoleOut */
+        StaffRoleOut: {
+            /** Assignable */
+            assignable: boolean;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Permissions */
+            permissions: string[];
+        };
+        /** StaffUpdateIn */
+        StaffUpdateIn: {
+            /** Record Scope */
+            record_scope?: string | null;
+            /** Role */
+            role?: string | null;
+        };
         /** StageChangeOut */
         StageChangeOut: {
             /**
@@ -14902,6 +16607,44 @@ export interface components {
             level: string;
             /** Name */
             name: string;
+        };
+        /** StripeCheckOut */
+        StripeCheckOut: {
+            /** Code */
+            code: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * StripeSettingsIn
+         * @description Fields left out are unchanged. A secret of "" removes it.
+         */
+        StripeSettingsIn: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Publishable Key */
+            publishable_key?: string | null;
+            /** Secret Key */
+            secret_key?: string | null;
+            /** Webhook Secret */
+            webhook_secret?: string | null;
+        };
+        /** StripeSettingsOut */
+        StripeSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Events */
+            events: string[];
+            /** Publishable Key */
+            publishable_key: string;
+            /** Ready */
+            ready: boolean;
+            /** Secret Key Set */
+            secret_key_set: boolean;
+            /** Webhook Secret Set */
+            webhook_secret_set: boolean;
+            /** Webhook Url */
+            webhook_url: string;
         };
         /** StudioAccountOut */
         StudioAccountOut: {
@@ -15636,6 +17379,155 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** TeamDealOut */
+        TeamDealOut: {
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Currency */
+            currency: string;
+            /** Days In Stage */
+            days_in_stage: number;
+            /** Days Open */
+            days_open: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Event */
+            last_event: string;
+            /** Last Event At */
+            last_event_at: string | null;
+            /** Last Event By */
+            last_event_by: string;
+            /** Name */
+            name: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Pipeline */
+            pipeline: string;
+            /** Stage */
+            stage: string;
+            /** Stale */
+            stale: boolean;
+            /** Status */
+            status: string;
+            /** Value Micros */
+            value_micros: number;
+        };
+        /** TeamPersonOut */
+        TeamPersonOut: {
+            /** Calls */
+            calls: number;
+            /** Contacts Created */
+            contacts_created: number;
+            /** Deals Created */
+            deals_created: number;
+            /** Deals Lost */
+            deals_lost: number;
+            /** Deals Won */
+            deals_won: number;
+            /** Email */
+            email: string;
+            /** Follow Ups */
+            follow_ups: number;
+            /** Last Action */
+            last_action: string;
+            /** Last Action At */
+            last_action_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /** Meetings */
+            meetings: number;
+            /** Messages Sent */
+            messages_sent: number;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: number;
+            /** Oldest Open Days */
+            oldest_open_days: number | null;
+            /** Open Deals */
+            open_deals: number;
+            /** Open Value Micros */
+            open_value_micros: number;
+            /** Pipelines */
+            pipelines: components["schemas"]["TeamPipelineOut"][];
+            /** Role */
+            role: string;
+            /** Sign Ins */
+            sign_ins: number;
+            /** Stage Moves */
+            stage_moves: number;
+            /** Stale Deals */
+            stale_deals: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** User Id */
+            user_id: string;
+            /** Won Value Micros */
+            won_value_micros: number;
+        };
+        /** TeamPipelineOut */
+        TeamPipelineOut: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Pipeline Id */
+            pipeline_id: string;
+            /** Value Micros */
+            value_micros: number;
+        };
+        /** TeamReportOut */
+        TeamReportOut: {
+            /** People */
+            people: components["schemas"]["TeamPersonOut"][];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            totals: components["schemas"]["TeamTotalsOut"];
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
+        /** TeamTotalsOut */
+        TeamTotalsOut: {
+            /** Contacts Created */
+            contacts_created: number;
+            /** Deals Created */
+            deals_created: number;
+            /** Deals Won */
+            deals_won: number;
+            /** Follow Ups */
+            follow_ups: number;
+            /** Messages Sent */
+            messages_sent: number;
+            /** Open Deals */
+            open_deals: number;
+            /** People */
+            people: number;
+            /** Signed In */
+            signed_in: number;
+            /** Stale Deals */
+            stale_deals: number;
+            /** Won Value Micros */
+            won_value_micros: number;
+        };
         /** TemplateIn */
         TemplateIn: {
             /** Body */
@@ -15723,6 +17615,80 @@ export interface components {
             message_id: string;
             /** Reason */
             reason: string;
+        };
+        /** TemporaryPasswordOut */
+        TemporaryPasswordOut: {
+            /** Temporary Password */
+            temporary_password: string;
+        };
+        /** TenantActiveIn */
+        TenantActiveIn: {
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** TenantCreateIn */
+        TenantCreateIn: {
+            /** Organization Name */
+            organization_name: string;
+            /** Owner Email */
+            owner_email: string;
+            /**
+             * Owner Full Name
+             * @default
+             */
+            owner_full_name: string;
+            /** Slug */
+            slug?: string | null;
+            /** Workspace Name */
+            workspace_name?: string | null;
+        };
+        /** TenantCreatedOut */
+        TenantCreatedOut: {
+            owner: components["schemas"]["OwnerCreatedOut"];
+            tenant: components["schemas"]["TenantOut"];
+        };
+        /** TenantMemberOut */
+        TenantMemberOut: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Role */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** TenantOut */
+        TenantOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Member Count */
+            member_count: number;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string;
+            /** Owner Emails */
+            owner_emails: string[];
+            /** Plan Key */
+            plan_key: string;
+            /** Slug */
+            slug: string;
         };
         /** TokenCreateIn */
         TokenCreateIn: {
@@ -16092,6 +18058,16 @@ export interface components {
              */
             tone: string;
         };
+        /** WalletCheckoutIn */
+        WalletCheckoutIn: {
+            /** Amount Micros */
+            amount_micros: number;
+        };
+        /** WalletCheckoutOut */
+        WalletCheckoutOut: {
+            /** Url */
+            url: string;
+        };
         /** WalletOut */
         WalletOut: {
             /** Balance Micros */
@@ -16106,6 +18082,71 @@ export interface components {
             low_balance_micros: number;
             /** Spent Today Micros */
             spent_today_micros: number;
+        };
+        /** WalletPaymentOut */
+        WalletPaymentOut: {
+            /** Amount Micros */
+            amount_micros: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Error */
+            error: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+        };
+        /** WalletRuleIn */
+        WalletRuleIn: {
+            /** Auto Recharge */
+            auto_recharge: boolean;
+            /** Low Balance Micros */
+            low_balance_micros: number;
+            /** Recharge Amount Micros */
+            recharge_amount_micros: number;
+            /** Recharge Below Micros */
+            recharge_below_micros: number;
+        };
+        /** WalletSettingsOut */
+        WalletSettingsOut: {
+            /** Auto Recharge */
+            auto_recharge: boolean;
+            /** Balance Micros */
+            balance_micros: number;
+            /** Billing Mode */
+            billing_mode: string;
+            /** Card Brand */
+            card_brand: string;
+            /** Card Last4 */
+            card_last4: string;
+            /** Currency */
+            currency: string;
+            /** Low Balance Micros */
+            low_balance_micros: number;
+            /** Max Topup Micros */
+            max_topup_micros: number;
+            /** Min Topup Micros */
+            min_topup_micros: number;
+            /** Payments */
+            payments: components["schemas"]["WalletPaymentOut"][];
+            /** Payments Ready */
+            payments_ready: boolean;
+            /** Recharge Amount Micros */
+            recharge_amount_micros: number;
+            /** Recharge Below Micros */
+            recharge_below_micros: number;
+            /** Recharge Error */
+            recharge_error: string;
         };
         /** WebsiteCreateIn */
         WebsiteCreateIn: {
@@ -16240,6 +18281,8 @@ export interface components {
             published_number: number | null;
             /** Reenter */
             reenter: boolean;
+            /** Repeat Gap Hours */
+            repeat_gap_hours: number;
             /** Status */
             status: string;
             /** Stop On Reply */
@@ -16251,6 +18294,8 @@ export interface components {
             name?: string | null;
             /** Reenter */
             reenter?: boolean | null;
+            /** Repeat Gap Hours */
+            repeat_gap_hours?: number | null;
             /** Stop On Reply */
             stop_on_reply?: boolean | null;
         };
@@ -18877,6 +20922,125 @@ export interface operations {
             };
         };
     };
+    crm_agent_deals_list: {
+        parameters: {
+            query?: {
+                stage_id?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDealOut"][];
+                };
+            };
+        };
+    };
+    crm_agent_deals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDealOut"];
+                };
+            };
+        };
+    };
+    crm_agent_deals_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDealPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDealOut"];
+                };
+            };
+        };
+    };
+    crm_agent_deals_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentMoveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDealOut"];
+                };
+            };
+        };
+    };
+    crm_agent_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentPipelineOut"];
+                };
+            };
+        };
+    };
     crm_public_webhook: {
         parameters: {
             query?: never;
@@ -18890,6 +21054,24 @@ export interface operations {
         responses: {
             /** @description Accepted */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crm_public_mailgun_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18941,6 +21123,26 @@ export interface operations {
             };
         };
     };
+    crm_public_sms_platform: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     crm_public_sms_twilio: {
         parameters: {
             query?: never;
@@ -18949,6 +21151,24 @@ export interface operations {
                 public_id: string;
                 kind: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crm_public_stripe_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -19058,6 +21278,70 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crm_agent_tokens_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenOut"][];
+                };
+            };
+        };
+    };
+    crm_agent_tokens_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenCreatedOut"];
+                };
+            };
+        };
+    };
+    crm_agent_tokens_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19391,6 +21675,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+        };
+    };
+    crm_campaigns_people: {
+        parameters: {
+            query?: {
+                outcome?: string;
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignPeopleOut"];
                 };
             };
         };
@@ -20016,6 +22327,26 @@ export interface operations {
             };
         };
     };
+    crm_consent_do_not_disturb: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     crm_consent_export: {
         parameters: {
             query?: never;
@@ -20365,6 +22696,30 @@ export interface operations {
             };
         };
     };
+    crm_email_dns_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsHealthIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsHealthOut"];
+                };
+            };
+        };
+    };
     crm_domains_list: {
         parameters: {
             query?: never;
@@ -20448,6 +22803,454 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DomainOut"];
                 };
+            };
+        };
+    };
+    crm_mailboxes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"][];
+                };
+            };
+        };
+    };
+    crm_mailboxes_oauth_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxOAuthStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOAuthStartOut"];
+                };
+            };
+        };
+    };
+    crm_mailboxes_providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxProvidersOut"];
+                };
+            };
+        };
+    };
+    crm_mailboxes_connect_smtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxSmtpIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+        };
+    };
+    crm_mailboxes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxPatchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+        };
+    };
+    crm_mailboxes_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+        };
+    };
+    crm_mailboxes_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxTestOut"];
+                };
+            };
+        };
+    };
+    crm_email_sender_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSenderOut"];
+                };
+            };
+        };
+    };
+    crm_email_sender_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSenderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSenderOut"];
+                };
+            };
+        };
+    };
+    crm_email_senders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SenderOptionOut"][];
+                };
+            };
+        };
+    };
+    crm_sending_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomainStateOut"];
+                };
+            };
+        };
+    };
+    crm_sending_domain_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendingDomainIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomainStateOut"];
+                };
+            };
+        };
+    };
+    crm_sending_domain_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crm_sending_domain_sender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendingDomainSenderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomainStateOut"];
+                };
+            };
+        };
+    };
+    crm_sending_domain_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomainStateOut"];
+                };
+            };
+        };
+    };
+    crm_signature_image_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureImageOut"];
+                };
+            };
+        };
+    };
+    crm_signatures_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureOut"][];
+                };
+            };
+        };
+    };
+    crm_signatures_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureOut"];
+                };
+            };
+        };
+    };
+    crm_signatures_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signature_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureOut"];
+                };
+            };
+        };
+    };
+    crm_signatures_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signature_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -20796,6 +23599,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    crm_inbox_send_to_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendOut"];
                 };
             };
         };
@@ -22654,6 +25483,55 @@ export interface operations {
             };
         };
     };
+    crm_report_team: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                pipeline_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamReportOut"];
+                };
+            };
+        };
+    };
+    crm_report_team_deals: {
+        parameters: {
+            query?: {
+                pipeline_id?: string | null;
+                status?: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDealOut"][];
+                };
+            };
+        };
+    };
     crm_settings_get: {
         parameters: {
             query?: never;
@@ -23330,7 +26208,9 @@ export interface operations {
     };
     crm_template_fields: {
         parameters: {
-            query?: never;
+            query?: {
+                deal?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23688,6 +26568,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineOut"];
+                };
+            };
+        };
+    };
+    crm_wallet_remove_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crm_wallet_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletCheckoutOut"];
+                };
+            };
+        };
+    };
+    crm_wallet_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletSettingsOut"];
+                };
+            };
+        };
+    };
+    crm_wallet_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletRuleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletSettingsOut"];
                 };
             };
         };
@@ -24678,6 +27644,500 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaSetupStatusOut"];
+                };
+            };
+        };
+    };
+    platform_mailbox_oauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOAuthOut"];
+                };
+            };
+        };
+    };
+    platform_mailbox_oauth_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxOAuthIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOAuthOut"];
+                };
+            };
+        };
+    };
+    platform_mailgun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailgunOut"];
+                };
+            };
+        };
+    };
+    platform_mailgun_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailgunIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailgunOut"];
+                };
+            };
+        };
+    };
+    platform_mailgun_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailgunTestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailgunTestOut"];
+                };
+            };
+        };
+    };
+    platform_rates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRatesOut"];
+                };
+            };
+        };
+    };
+    platform_rates_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformRateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRatesOut"];
+                };
+            };
+        };
+    };
+    platform_stripe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSettingsOut"];
+                };
+            };
+        };
+    };
+    platform_stripe_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StripeSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSettingsOut"];
+                };
+            };
+        };
+    };
+    platform_stripe_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeCheckOut"];
+                };
+            };
+        };
+    };
+    platform_tenants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantOut"][];
+                };
+            };
+        };
+    };
+    platform_tenant_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCreatedOut"];
+                };
+            };
+        };
+    };
+    platform_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantOut"];
+                };
+            };
+        };
+    };
+    platform_tenant_set_active: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantActiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantOut"];
+                };
+            };
+        };
+    };
+    platform_tenant_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantMemberOut"][];
+                };
+            };
+        };
+    };
+    platform_member_reset_mfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_tenant_add_owner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerAddIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerCreatedOut"];
+                };
+            };
+        };
+    };
+    platform_sms_numbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformNumberOut"][];
+                };
+            };
+        };
+    };
+    platform_sms_number_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformNumberIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformNumberOut"];
+                };
+            };
+        };
+    };
+    platform_sms_number_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_twilio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTwilioOut"];
+                };
+            };
+        };
+    };
+    platform_twilio_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformTwilioIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTwilioOut"];
                 };
             };
         };
@@ -25743,6 +29203,158 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    staff_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"][];
+                };
+            };
+        };
+    };
+    staff_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCreatedOut"];
+                };
+            };
+        };
+    };
+    staff_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRoleOut"][];
+                };
+            };
+        };
+    };
+    staff_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    staff_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+        };
+    };
+    staff_reset_mfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    staff_reset_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordOut"];
+                };
             };
         };
     };

@@ -694,6 +694,144 @@
         "title": "AdsListOut",
         "type": "object"
       },
+      "AgentDealOut": {
+        "description": "No contact, owner, source or custom fields: the agent gets only what it needs.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "expected_close_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Close Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_stage_change_at": {
+            "format": "date-time",
+            "title": "Last Stage Change At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "string"
+          },
+          "stage_id": {
+            "format": "uuid",
+            "title": "Stage Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "value_micros": {
+            "title": "Value Micros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stage_id",
+          "status",
+          "priority",
+          "tags",
+          "expected_close_date",
+          "value_micros",
+          "currency",
+          "last_stage_change_at",
+          "created_at"
+        ],
+        "title": "AgentDealOut",
+        "type": "object"
+      },
+      "AgentDealPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_close_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Close Date"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          }
+        },
+        "title": "AgentDealPatch",
+        "type": "object"
+      },
+      "AgentMoveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "stage_id": {
+            "format": "uuid",
+            "title": "Stage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage_id"
+        ],
+        "title": "AgentMoveIn",
+        "type": "object"
+      },
       "AgentOut": {
         "properties": {
           "enabled": {
@@ -744,6 +882,175 @@
           "max_cost_micros"
         ],
         "title": "AgentOut",
+        "type": "object"
+      },
+      "AgentPipelineOut": {
+        "properties": {
+          "editable_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Editable Fields",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stages",
+          "editable_fields"
+        ],
+        "title": "AgentPipelineOut",
+        "type": "object"
+      },
+      "AgentStageOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "title": "AgentStageOut",
+        "type": "object"
+      },
+      "AgentTokenCreatedOut": {
+        "properties": {
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          },
+          "token": {
+            "$ref": "#/components/schemas/AgentTokenOut"
+          }
+        },
+        "required": [
+          "token",
+          "secret"
+        ],
+        "title": "AgentTokenCreatedOut",
+        "type": "object"
+      },
+      "AgentTokenIn": {
+        "properties": {
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Days"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pipeline_id": {
+            "format": "uuid",
+            "title": "Pipeline Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "pipeline_id"
+        ],
+        "title": "AgentTokenIn",
+        "type": "object"
+      },
+      "AgentTokenOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pipeline_id": {
+            "format": "uuid",
+            "title": "Pipeline Id",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pipeline_id",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "revoked_at"
+        ],
+        "title": "AgentTokenOut",
         "type": "object"
       },
       "AlertOut": {
@@ -23543,6 +23850,10 @@
       }
     },
     "securitySchemes": {
+      "AgentAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      },
       "CsrfOnly": {
         "in": "cookie",
         "name": "csrftoken",
@@ -28621,6 +28932,250 @@
         ]
       }
     },
+    "/api/v1/crm-agent/deals": {
+      "get": {
+        "operationId": "crm_agent_deals_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "stage_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentDealOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "List Deals",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/deals/{deal_id}": {
+      "get": {
+        "operationId": "crm_agent_deals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDealOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Get Deal",
+        "tags": [
+          "crm-agent"
+        ]
+      },
+      "patch": {
+        "operationId": "crm_agent_deals_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDealPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDealOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Update Deal",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/deals/{deal_id}/move": {
+      "post": {
+        "operationId": "crm_agent_deals_move",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDealOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Move Deal",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/pipeline": {
+      "get": {
+        "operationId": "crm_agent_pipeline",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPipelineOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Pipeline",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
     "/api/v1/crm-public/hooks/{public_id}": {
       "post": {
         "operationId": "crm_public_webhook",
@@ -28953,6 +29508,112 @@
         "summary": "Callback",
         "tags": [
           "crm-public"
+        ]
+      }
+    },
+    "/api/v1/crm/agent-tokens": {
+      "get": {
+        "operationId": "crm_agent_tokens_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentTokenOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "List Tokens",
+        "tags": [
+          "crm-agent-tokens"
+        ]
+      },
+      "post": {
+        "operationId": "crm_agent_tokens_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenCreatedOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Create Token",
+        "tags": [
+          "crm-agent-tokens"
+        ]
+      }
+    },
+    "/api/v1/crm/agent-tokens/{token_id}": {
+      "delete": {
+        "operationId": "crm_agent_tokens_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Token Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "EnrolledSessionAuth": []
+          },
+          {
+            "JwtAuth": []
+          }
+        ],
+        "summary": "Revoke Token",
+        "tags": [
+          "crm-agent-tokens"
         ]
       }
     },

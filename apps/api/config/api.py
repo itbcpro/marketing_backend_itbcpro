@@ -38,6 +38,8 @@ from core.errors import DomainError, ErrorCode
 from core.logging import get_logger
 from crm.activity.api import router as crm_activity_router
 from crm.activity.appointment_api import router as crm_appointments_router
+from crm.agent_access.api import router as crm_agent_tokens_router
+from crm.agent_access.api_agent import router as crm_agent_router
 from crm.billing.api import router as crm_billing_router
 from crm.billing.api_platform import router as stripe_platform_router
 from crm.billing.api_public import router as stripe_public_router
@@ -210,6 +212,8 @@ api.add_router("/crm", crm_notifications_router)
 api.add_router("/crm", crm_webhooks_router)
 api.add_router("/crm", crm_campaigns_router)
 api.add_router("/crm", crm_usage_router)
+api.add_router("/crm", crm_agent_tokens_router)
+api.add_router("/crm-agent", crm_agent_router)
 api.add_router("/crm-public", crm_public_router)
 api.add_router("/crm-public", stripe_public_router)
 api.add_router("/crm-public", crm_webhooks_public_router)
