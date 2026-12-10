@@ -21,7 +21,7 @@ import httpx
 from django.conf import settings
 from django.utils import timezone
 
-from core import tenancy
+from core import tenancy, vault
 from crm.mailboxes import http, platform_config
 from crm.mailboxes.models import AuthRequest, Mailbox, MailboxStatus, Provider
 from crm.mailboxes.sealing import open_credentials, open_verifier, seal_credentials, seal_verifier
@@ -248,7 +248,12 @@ def finish(*, state: str, code: str) -> Grant:
 
 def access_token(mailbox: Mailbox) -> str:
     """A valid access token, refreshed (and saved) when it is about to expire."""
-    credentials = open_credentials(mailbox)
+    try:
+        credentials = open_credentials(mailbox)
+    except vault.VaultError as exc:  # unreadable: only signing in again can mend it
+        mailbox.status, mailbox.last_error = MailboxStatus.NEEDS_ATTENTION, "auth_failed"
+        mailbox.save(update_fields=["status", "last_error", "updated_at"])
+        raise OAuthError("invalid_grant") from exc
     expires = credentials.get("expires_at")
     if (
         credentials.get("access_token")
@@ -287,7 +292,10 @@ def revoke(mailbox: Mailbox) -> None:
     """Ask Google to drop the grant. Best effort: a failure must not block disconnecting."""
     if mailbox.provider != Provider.GOOGLE:
         return
-    token = str(open_credentials(mailbox).get("refresh_token", ""))
+    try:
+        token = str(open_credentials(mailbox).get("refresh_token", ""))
+    except vault.VaultError:
+        return
     if not token:
         return
     try:

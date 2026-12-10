@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 from django.conf import settings
 
+from core import vault
 from crm.mailboxes import http, oauth, smtp
 from crm.mailboxes.models import Mailbox, Provider
 from crm.mailboxes.sealing import open_credentials
@@ -91,7 +92,11 @@ def _send_smtp(mailbox: Mailbox, message: MimeMessage) -> None:
         username=str(config.get("username", "")),
     )
     try:
-        connection = smtp.connect(server, str(open_credentials(mailbox).get("password", "")))
+        password = str(open_credentials(mailbox).get("password", ""))
+    except vault.VaultError as exc:
+        raise MailboxSendError(UNAUTHORISED, retryable=False, needs_attention=True) from exc
+    try:
+        connection = smtp.connect(server, password)
     except smtp.SmtpError as exc:
         auth = exc.code == "auth_failed"
         raise MailboxSendError(

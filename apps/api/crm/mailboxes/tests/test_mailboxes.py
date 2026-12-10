@@ -402,6 +402,26 @@ def test_gmail_and_graph_send_raw_mime(workspace, owner, person, provider):
         Mailbox.objects.for_workspace(workspace.pk).exclude(provider=name).delete()
 
 
+def test_reconnecting_a_disconnected_mailbox_keeps_the_secret_readable(workspace, owner, provider):
+    _, grant = sign_in(workspace, owner)
+    first = services.connect_oauth(grant=grant, actor=SYSTEM)
+    services.disconnect(workspace_id=workspace.pk, actor=SYSTEM, mailbox=first)
+    _, grant = sign_in(workspace, owner)
+    again = services.connect_oauth(grant=grant, actor=SYSTEM)
+    assert again.pk == first.pk
+    assert open_credentials(Mailbox.objects.get(pk=again.pk))["refresh_token"] == "rt-1"
+
+
+def test_an_unreadable_secret_asks_for_a_new_sign_in(workspace, owner, provider):
+    _, grant = sign_in(workspace, owner)
+    mailbox = services.connect_oauth(grant=grant, actor=SYSTEM)
+    mailbox.secret_ciphertext = b"x" * 40
+    mailbox.save()
+    with pytest.raises(oauth.OAuthError):
+        oauth.access_token(mailbox)
+    assert Mailbox.objects.get(pk=mailbox.pk).status == MailboxStatus.NEEDS_ATTENTION
+
+
 def test_an_expired_token_is_refreshed_and_a_revoked_grant_needs_attention(
     workspace, owner, provider
 ):

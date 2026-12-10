@@ -105,7 +105,7 @@ def _account(mailbox: Mailbox) -> ChannelAccount:
     return account
 
 
-def _save_new(mailbox: Mailbox, actor: Actor) -> Mailbox:
+def _save_new(mailbox: Mailbox, actor: Actor, credentials: dict[str, Any]) -> Mailbox:
     try:
         with transaction.atomic():
             existing = Mailbox.objects.filter(
@@ -117,6 +117,8 @@ def _save_new(mailbox: Mailbox, actor: Actor) -> Mailbox:
                 mailbox.pk = existing.pk
                 mailbox._state.adding = False
                 mailbox.created_at = existing.created_at
+            # Sealed only now: the secret is bound to the row id, which a reconnect reuses.
+            seal_credentials(mailbox, credentials)
             conflict = ChannelAccount.objects.filter(
                 workspace_id=mailbox.workspace_id, channel=Channel.EMAIL, external_id=mailbox.email
             ).exclude(provider=ACCOUNT_PROVIDER)
@@ -172,8 +174,7 @@ def connect_smtp(
             "username": settings_.username,
         },
     )
-    seal_credentials(mailbox, {"password": password})
-    return _save_new(mailbox, actor)
+    return _save_new(mailbox, actor, {"password": password})
 
 
 def connect_oauth(*, grant: Grant, actor: Actor) -> Mailbox:
@@ -188,8 +189,7 @@ def connect_oauth(*, grant: Grant, actor: Actor) -> Mailbox:
         config={"scopes": grant.scopes},
         sync_enabled=grant.sync,
     )
-    seal_credentials(mailbox, grant.credentials)
-    return _save_new(mailbox, actor)
+    return _save_new(mailbox, actor, grant.credentials)
 
 
 def update(
