@@ -18,11 +18,12 @@ from django.utils.html import strip_tags
 from core.errors import ValidationFailedError
 from crm.common.normalize import InvalidValueError, normalise_email
 from crm.consent.models import Channel
+from crm.contacts import services as contacts
 from crm.inbox import services as inbox
 from crm.sending import feedback, suppression
 from crm.sending.models import SuppressionReason
 
-Kind = Literal["message", "auto_reply", "bounce"]
+Kind = Literal["message", "auto_reply", "bounce", "unknown_sender"]
 MAX_BODY = 100_000
 HARD_STATUS_PREFIX = "5"
 BULK_PRECEDENCE = {"bulk", "junk", "list", "auto_reply"}
@@ -154,8 +155,11 @@ def parse(raw: bytes) -> ParsedEmail:
     )
 
 
-def ingest(*, workspace_id: uuid.UUID, raw: bytes) -> tuple[Kind, Any]:
-    """Process one raw email. Returns what it was and the stored message, if any."""
+def ingest(*, workspace_id: uuid.UUID, raw: bytes, known_only: bool = False) -> tuple[Kind, Any]:
+    """Process one raw email. Returns what it was and the stored message, if any.
+
+    With ``known_only`` a sender who is not already a contact leaves no trace in the CRM.
+    """
     parsed = parse(raw)
     if parsed.kind == "bounce":
         message = (
@@ -180,9 +184,11 @@ def ingest(*, workspace_id: uuid.UUID, raw: bytes) -> tuple[Kind, Any]:
     if parsed.kind == "auto_reply":
         return "auto_reply", None  # never counts as the customer answering
     try:
-        normalise_email(parsed.sender)
+        sender = normalise_email(parsed.sender)
     except InvalidValueError as exc:
         raise ValidationFailedError("invalid sender", errors={"sender": str(exc)}) from exc
+    if known_only and contacts.find_contact(workspace_id, "email", sender) is None:
+        return "unknown_sender", None
     provider_id = parsed.message_id or f"sha256:{hashlib.sha256(raw).hexdigest()}"
     result = inbox.ingest(
         workspace_id=workspace_id,

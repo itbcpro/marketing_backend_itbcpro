@@ -304,7 +304,8 @@ def sync(*, workspace_id: uuid.UUID, mailbox_id: uuid.UUID) -> int:
         for raw, moment in providers.fetch_new(mailbox):
             # Mail we cannot place (no valid sender) is skipped, not retried forever.
             with contextlib.suppress(ValidationFailedError):
-                sending.ingest_email(workspace_id=workspace_id, raw=raw)
+                # A person's inbox holds newsletters and private mail: only contacts come in.
+                sending.ingest_email(workspace_id=workspace_id, raw=raw, known_only=True)
             cursor, count = moment, count + 1
     except providers.MailboxSendError as failure:
         mark_failed(mailbox, failure)

@@ -417,13 +417,13 @@ def test_an_expired_token_is_refreshed_and_a_revoked_grant_needs_attention(
     assert Mailbox.objects.get(pk=mailbox.pk).status == MailboxStatus.NEEDS_ATTENTION
 
 
-def test_replies_are_read_into_the_inbox_once(workspace, owner, person, provider, monkeypatch):
+def mailbox_holding_one_mail(workspace, owner, monkeypatch, sender):
     _, grant = sign_in(workspace, owner, sync=True)
     mailbox = services.connect_oauth(grant=grant, actor=SYSTEM)
     mailbox.sync_enabled = True
     mailbox.save()
     reply = EmailMessage()
-    reply["From"], reply["To"], reply["Subject"] = "bob@example.com", "ann@gmail.test", "Re: Hi"
+    reply["From"], reply["To"], reply["Subject"] = sender, "ann@gmail.test", "Re: Hi"
     reply["Message-ID"] = "<reply-1@example.com>"
     reply.set_content("Sounds good")
     raw = base64.urlsafe_b64encode(bytes(reply)).decode()
@@ -441,10 +441,25 @@ def test_replies_are_read_into_the_inbox_once(workspace, owner, person, provider
     monkeypatch.setattr(
         http, "client", lambda: httpx.Client(transport=httpx.MockTransport(handler))
     )
+    return mailbox
+
+
+def test_replies_are_read_into_the_inbox_once(workspace, owner, person, provider, monkeypatch):
+    mailbox = mailbox_holding_one_mail(workspace, owner, monkeypatch, "bob@example.com")
     assert services.sync(workspace_id=workspace.pk, mailbox_id=mailbox.pk) == 1
     services.sync(workspace_id=workspace.pk, mailbox_id=mailbox.pk)  # the same mail again
     inbound = Message.objects.for_workspace(workspace.pk).filter(direction="inbound")
     assert inbound.count() == 1 and "Sounds good" in inbound.get().body
+    assert Mailbox.objects.get(pk=mailbox.pk).sync_cursor == "1790000000000"
+
+
+def test_mail_from_a_stranger_is_left_in_the_mailbox(
+    workspace, owner, person, provider, monkeypatch
+):
+    mailbox = mailbox_holding_one_mail(workspace, owner, monkeypatch, "news@shop.test")
+    services.sync(workspace_id=workspace.pk, mailbox_id=mailbox.pk)
+    assert not Message.objects.for_workspace(workspace.pk).exists()
+    assert contacts.find_contact(workspace.pk, "email", "news@shop.test") is None
     assert Mailbox.objects.get(pk=mailbox.pk).sync_cursor == "1790000000000"
 
 
