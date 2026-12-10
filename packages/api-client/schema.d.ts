@@ -1865,6 +1865,42 @@ export interface paths {
         patch: operations["crm_agent_deals_update"];
         trace?: never;
     };
+    "/api/v1/crm-agent/deals/{deal_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contact */
+        get: operations["crm_agent_contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Contact */
+        patch: operations["crm_agent_contacts_update"];
+        trace?: never;
+    };
+    "/api/v1/crm-agent/deals/{deal_id}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Emails */
+        get: operations["crm_agent_emails_list"];
+        put?: never;
+        /** Propose Email */
+        post: operations["crm_agent_emails_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm-agent/deals/{deal_id}/move": {
         parameters: {
             query?: never;
@@ -1876,6 +1912,23 @@ export interface paths {
         put?: never;
         /** Move Deal */
         post: operations["crm_agent_deals_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-agent/emails/{email_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Email */
+        get: operations["crm_agent_emails_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8958,6 +9011,58 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** AgentContactOut */
+        AgentContactOut: {
+            /** Address */
+            address: string;
+            /** City */
+            city: string;
+            /** Country */
+            country: string;
+            /** Custom */
+            custom: {
+                [key: string]: unknown;
+            };
+            /** Custom Keys */
+            custom_keys: string[];
+            /** Email */
+            email: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Phone */
+            phone: string;
+            /** Postal Code */
+            postal_code: string;
+            /** State */
+            state: string;
+        };
+        /** AgentContactPatch */
+        AgentContactPatch: {
+            /** Address */
+            address?: string | null;
+            /** City */
+            city?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            } | null;
+            /** Email */
+            email?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** State */
+            state?: string | null;
+        };
         /**
          * AgentDealOut
          * @description No contact, owner, source or custom fields: the agent gets only what it needs.
@@ -9007,6 +9112,39 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /** AgentEmailIn */
+        AgentEmailIn: {
+            /** Body */
+            body: string;
+            /** Subject */
+            subject: string;
+        };
+        /** AgentEmailOut */
+        AgentEmailOut: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Deal Id
+             * Format: uuid
+             */
+            deal_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
+        };
         /** AgentMoveIn */
         AgentMoveIn: {
             /**
@@ -9039,6 +9177,10 @@ export interface components {
         };
         /** AgentPipelineOut */
         AgentPipelineOut: {
+            /** Can Edit Contacts */
+            can_edit_contacts: boolean;
+            /** Can Propose Email */
+            can_propose_email: boolean;
             /** Editable Fields */
             editable_fields: string[];
             /**
@@ -9071,6 +9213,18 @@ export interface components {
         };
         /** AgentTokenIn */
         AgentTokenIn: {
+            /**
+             * Allow Contact Edit
+             * @default false
+             */
+            allow_contact_edit: boolean;
+            /**
+             * Allow Email
+             * @default false
+             */
+            allow_email: boolean;
+            /** Channel Account Id */
+            channel_account_id?: string | null;
             /** Expires In Days */
             expires_in_days?: number | null;
             /** Name */
@@ -9080,9 +9234,15 @@ export interface components {
              * Format: uuid
              */
             pipeline_id: string;
+            /** Signature Id */
+            signature_id?: string | null;
         };
         /** AgentTokenOut */
         AgentTokenOut: {
+            /** Allow Contact Edit */
+            allow_contact_edit: boolean;
+            /** Allow Email */
+            allow_email: boolean;
             /**
              * Created At
              * Format: date-time
@@ -20997,6 +21157,102 @@ export interface operations {
             };
         };
     };
+    crm_agent_contacts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentContactOut"];
+                };
+            };
+        };
+    };
+    crm_agent_contacts_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentContactPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentContactOut"];
+                };
+            };
+        };
+    };
+    crm_agent_emails_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEmailOut"][];
+                };
+            };
+        };
+    };
+    crm_agent_emails_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEmailOut"];
+                };
+            };
+        };
+    };
     crm_agent_deals_move: {
         parameters: {
             query?: never;
@@ -21019,6 +21275,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentDealOut"];
+                };
+            };
+        };
+    };
+    crm_agent_emails_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                email_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEmailOut"];
                 };
             };
         };

@@ -24,6 +24,7 @@ class AgentTokenIn(Schema):
     allow_email: bool = False
     signature_id: uuid.UUID | None = None
     channel_account_id: uuid.UUID | None = None
+    allow_contact_edit: bool = False
 
 
 class AgentTokenOut(Schema):
@@ -35,6 +36,7 @@ class AgentTokenOut(Schema):
     last_used_at: datetime | None
     revoked_at: datetime | None
     allow_email: bool
+    allow_contact_edit: bool
 
 
 class AgentTokenCreatedOut(Schema):

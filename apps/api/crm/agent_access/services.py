@@ -60,6 +60,7 @@ def create_token(
     allow_email: bool = False,
     signature_id: uuid.UUID | None = None,
     channel_account_id: uuid.UUID | None = None,
+    allow_contact_edit: bool = False,
 ) -> tuple[AgentToken, str]:
     """Create a token and return it with the plaintext value, which is shown only once."""
     days = settings.CRM_AGENT_TOKEN_DEFAULT_DAYS if expires_in_days is None else expires_in_days
@@ -84,6 +85,7 @@ def create_token(
             allow_email=allow_email,
             signature_id=signature_id if allow_email else None,
             channel_account_id=channel_account_id if allow_email else None,
+            allow_contact_edit=allow_contact_edit,
         )
         audit.record_event(
             action="crm.agent.token_created",
@@ -96,6 +98,7 @@ def create_token(
                 "pipeline_id": str(pipeline.pk),
                 "days": days,
                 "allow_email": allow_email,
+                "allow_contact_edit": allow_contact_edit,
             },
         )
     return token, f"{TOKEN_PREFIX}_{workspace_id.hex}_{secret}"
@@ -220,10 +223,10 @@ def update_deal(token: AgentToken, deal_id: uuid.UUID, changes: dict[str, Any]) 
             "field_not_editable", errors=dict.fromkeys(sorted(refused), "not_editable")
         )
     with transaction.atomic():
-        _reserve_write(token)
+        reserve_write(token)
         deal = get_deal(token, deal_id)
         before = {key: _plain(getattr(deal, key)) for key in changes}
-        deal = pipelines.update_opportunity(token.workspace_id, _actor(token), deal, **changes)
+        deal = pipelines.update_opportunity(token.workspace_id, actor_of(token), deal, **changes)
         after = {key: _plain(getattr(deal, key)) for key in changes}
         if before != after:
             _record(token, UPDATED, deal.pk, before, after)
@@ -232,10 +235,10 @@ def update_deal(token: AgentToken, deal_id: uuid.UUID, changes: dict[str, Any]) 
 
 def move_deal(token: AgentToken, deal_id: uuid.UUID, stage_id: uuid.UUID) -> Any:
     with transaction.atomic():
-        _reserve_write(token)
+        reserve_write(token)
         deal = get_deal(token, deal_id)
         previous = deal.stage_id
-        deal = pipelines.move_opportunity(token.workspace_id, _actor(token), deal, stage_id)
+        deal = pipelines.move_opportunity(token.workspace_id, actor_of(token), deal, stage_id)
         if deal.stage_id != previous:
             _record(
                 token,
@@ -247,11 +250,11 @@ def move_deal(token: AgentToken, deal_id: uuid.UUID, stage_id: uuid.UUID) -> Any
     return deal
 
 
-def _actor(token: AgentToken) -> Actor:
+def actor_of(token: AgentToken) -> Actor:
     return Actor.agent(str(token))
 
 
-def _reserve_write(token: AgentToken) -> None:
+def reserve_write(token: AgentToken) -> None:
     """Refuse a write over the caps. Locking the token row keeps parallel calls honest."""
     lock(token)
     now = timezone.now()
@@ -259,7 +262,7 @@ def _reserve_write(token: AgentToken) -> None:
         (timedelta(hours=1), settings.CRM_AGENT_WRITES_PER_HOUR),
         (timedelta(days=1), settings.CRM_AGENT_WRITES_PER_DAY),
     ):
-        if audit.count_by_actor(token.workspace_id, _actor(token), since=now - window) >= limit:
+        if audit.count_by_actor(token.workspace_id, actor_of(token), since=now - window) >= limit:
             raise WriteLimitError()
 
 
@@ -272,7 +275,7 @@ def _record(
 ) -> None:
     audit.record_event(
         action=action,
-        actor=_actor(token),
+        actor=actor_of(token),
         workspace_id=token.workspace_id,
         target_type="opportunity",
         target_id=deal_id,

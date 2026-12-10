@@ -12,7 +12,7 @@ from ninja import Router, Schema, Status
 from ninja.security import HttpBearer
 from pydantic import ConfigDict
 
-from crm.agent_access import emails, services
+from crm.agent_access import contact_edits, emails, services
 from crm.agent_access.models import AgentToken
 
 MAX_PAGE = 200
@@ -38,6 +38,7 @@ class AgentPipelineOut(Schema):
     stages: list[AgentStageOut]
     editable_fields: list[str]
     can_propose_email: bool
+    can_edit_contacts: bool
 
 
 class AgentDealOut(Schema):
@@ -68,6 +69,35 @@ class AgentMoveIn(Schema):
     model_config = ConfigDict(extra="forbid")
 
     stage_id: uuid.UUID
+
+
+class AgentContactPatch(Schema):
+    model_config = ConfigDict(extra="forbid")
+
+    first_name: str | None = None
+    last_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    postal_code: str | None = None
+    country: str | None = None
+    custom: dict[str, Any] | None = None
+
+
+class AgentContactOut(Schema):
+    first_name: str
+    last_name: str
+    email: str
+    phone: str
+    address: str
+    city: str
+    state: str
+    postal_code: str
+    country: str
+    custom: dict[str, Any]
+    custom_keys: list[str]
 
 
 class AgentEmailIn(Schema):
@@ -119,6 +149,7 @@ def pipeline(request: HttpRequest) -> AgentPipelineOut:
         stages=[AgentStageOut(id=s.pk, name=s.name, position=s.position) for s in row.stages.all()],
         editable_fields=list(settings.CRM_AGENT_EDITABLE_FIELDS),
         can_propose_email=_token(request).allow_email,
+        can_edit_contacts=_token(request).allow_contact_edit,
     )
 
 
@@ -149,6 +180,25 @@ def update_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentDealPatc
 @router.post("/deals/{deal_id}/move", response=AgentDealOut, operation_id="crm_agent_deals_move")
 def move_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentMoveIn) -> AgentDealOut:
     return _deal(services.move_deal(_token(request), deal_id, payload.stage_id))
+
+
+@router.get(
+    "/deals/{deal_id}/contact", response=AgentContactOut, operation_id="crm_agent_contacts_get"
+)
+def get_contact(request: HttpRequest, deal_id: uuid.UUID) -> AgentContactOut:
+    return AgentContactOut(**contact_edits.read(_token(request), deal_id))
+
+
+@router.patch(
+    "/deals/{deal_id}/contact",
+    response=AgentContactOut,
+    operation_id="crm_agent_contacts_update",
+)
+def update_contact(
+    request: HttpRequest, deal_id: uuid.UUID, payload: AgentContactPatch
+) -> AgentContactOut:
+    changes = payload.model_dump(exclude_unset=True)
+    return AgentContactOut(**contact_edits.update(_token(request), deal_id, changes))
 
 
 @router.post(

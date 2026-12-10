@@ -694,6 +694,191 @@
         "title": "AdsListOut",
         "type": "object"
       },
+      "AgentContactOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "custom": {
+            "additionalProperties": true,
+            "title": "Custom",
+            "type": "object"
+          },
+          "custom_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Custom Keys",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "postal_code": {
+            "title": "Postal Code",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "address",
+          "city",
+          "state",
+          "postal_code",
+          "country",
+          "custom",
+          "custom_keys"
+        ],
+        "title": "AgentContactOut",
+        "type": "object"
+      },
+      "AgentContactPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "custom": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "AgentContactPatch",
+        "type": "object"
+      },
       "AgentDealOut": {
         "description": "No contact, owner, source or custom fields: the agent gets only what it needs.",
         "properties": {
@@ -951,6 +1136,10 @@
       },
       "AgentPipelineOut": {
         "properties": {
+          "can_edit_contacts": {
+            "title": "Can Edit Contacts",
+            "type": "boolean"
+          },
           "can_propose_email": {
             "title": "Can Propose Email",
             "type": "boolean"
@@ -984,7 +1173,8 @@
           "name",
           "stages",
           "editable_fields",
-          "can_propose_email"
+          "can_propose_email",
+          "can_edit_contacts"
         ],
         "title": "AgentPipelineOut",
         "type": "object"
@@ -1032,6 +1222,11 @@
       },
       "AgentTokenIn": {
         "properties": {
+          "allow_contact_edit": {
+            "default": false,
+            "title": "Allow Contact Edit",
+            "type": "boolean"
+          },
           "allow_email": {
             "default": false,
             "title": "Allow Email",
@@ -1091,6 +1286,10 @@
       },
       "AgentTokenOut": {
         "properties": {
+          "allow_contact_edit": {
+            "title": "Allow Contact Edit",
+            "type": "boolean"
+          },
           "allow_email": {
             "title": "Allow Email",
             "type": "boolean"
@@ -1152,7 +1351,8 @@
           "expires_at",
           "last_used_at",
           "revoked_at",
-          "allow_email"
+          "allow_email",
+          "allow_contact_edit"
         ],
         "title": "AgentTokenOut",
         "type": "object"
@@ -29205,6 +29405,90 @@
           }
         ],
         "summary": "Update Deal",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/deals/{deal_id}/contact": {
+      "get": {
+        "operationId": "crm_agent_contacts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentContactOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Get Contact",
+        "tags": [
+          "crm-agent"
+        ]
+      },
+      "patch": {
+        "operationId": "crm_agent_contacts_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentContactPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentContactOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Update Contact",
         "tags": [
           "crm-agent"
         ]
