@@ -24,6 +24,7 @@ class AgentToken(TenantModel):
     revoked_at = models.DateTimeField(null=True, blank=True)
     allow_email = models.BooleanField(default=False)
     allow_contact_edit = models.BooleanField(default=False)
+    allow_notes_read = models.BooleanField(default=False)
     signature_id = models.UUIDField(null=True, blank=True)
     channel_account_id = models.UUIDField(null=True, blank=True)
 

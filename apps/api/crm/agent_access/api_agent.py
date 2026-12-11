@@ -12,7 +12,7 @@ from ninja import Router, Schema, Status
 from ninja.security import HttpBearer
 from pydantic import ConfigDict
 
-from crm.agent_access import contact_edits, emails, services
+from crm.agent_access import contact_edits, emails, notes, services
 from crm.agent_access.models import AgentToken
 
 MAX_PAGE = 200
@@ -39,6 +39,7 @@ class AgentPipelineOut(Schema):
     editable_fields: list[str]
     can_propose_email: bool
     can_edit_contacts: bool
+    can_read_notes: bool
 
 
 class AgentDealOut(Schema):
@@ -100,6 +101,14 @@ class AgentContactOut(Schema):
     custom_keys: list[str]
 
 
+class AgentNoteOut(Schema):
+    id: uuid.UUID
+    deal_id: uuid.UUID
+    created_at: datetime
+    author_name: str
+    body: str
+
+
 class AgentEmailIn(Schema):
     model_config = ConfigDict(extra="forbid")
 
@@ -150,6 +159,7 @@ def pipeline(request: HttpRequest) -> AgentPipelineOut:
         editable_fields=list(settings.CRM_AGENT_EDITABLE_FIELDS),
         can_propose_email=_token(request).allow_email,
         can_edit_contacts=_token(request).allow_contact_edit,
+        can_read_notes=_token(request).allow_notes_read,
     )
 
 
@@ -180,6 +190,28 @@ def update_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentDealPatc
 @router.post("/deals/{deal_id}/move", response=AgentDealOut, operation_id="crm_agent_deals_move")
 def move_deal(request: HttpRequest, deal_id: uuid.UUID, payload: AgentMoveIn) -> AgentDealOut:
     return _deal(services.move_deal(_token(request), deal_id, payload.stage_id))
+
+
+@router.get(
+    "/deals/{deal_id}/notes", response=list[AgentNoteOut], operation_id="crm_agent_notes_of_deal"
+)
+def deal_notes(
+    request: HttpRequest,
+    deal_id: uuid.UUID,
+    since: datetime | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[AgentNoteOut]:
+    rows = notes.of_deal(_token(request), deal_id, since=since, limit=limit, offset=offset)
+    return [AgentNoteOut(**row) for row in rows]
+
+
+@router.get("/notes", response=list[AgentNoteOut], operation_id="crm_agent_notes_of_pipeline")
+def pipeline_notes(
+    request: HttpRequest, since: datetime | None = None, limit: int = 50, offset: int = 0
+) -> list[AgentNoteOut]:
+    rows = notes.of_pipeline(_token(request), since=since, limit=limit, offset=offset)
+    return [AgentNoteOut(**row) for row in rows]
 
 
 @router.get(

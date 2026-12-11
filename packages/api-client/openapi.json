@@ -1082,6 +1082,42 @@
         "title": "AgentMoveIn",
         "type": "object"
       },
+      "AgentNoteOut": {
+        "properties": {
+          "author_name": {
+            "title": "Author Name",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deal_id": {
+            "format": "uuid",
+            "title": "Deal Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deal_id",
+          "created_at",
+          "author_name",
+          "body"
+        ],
+        "title": "AgentNoteOut",
+        "type": "object"
+      },
       "AgentOut": {
         "properties": {
           "enabled": {
@@ -1144,6 +1180,10 @@
             "title": "Can Propose Email",
             "type": "boolean"
           },
+          "can_read_notes": {
+            "title": "Can Read Notes",
+            "type": "boolean"
+          },
           "editable_fields": {
             "items": {
               "type": "string"
@@ -1174,7 +1214,8 @@
           "stages",
           "editable_fields",
           "can_propose_email",
-          "can_edit_contacts"
+          "can_edit_contacts",
+          "can_read_notes"
         ],
         "title": "AgentPipelineOut",
         "type": "object"
@@ -1230,6 +1271,11 @@
           "allow_email": {
             "default": false,
             "title": "Allow Email",
+            "type": "boolean"
+          },
+          "allow_notes_read": {
+            "default": false,
+            "title": "Allow Notes Read",
             "type": "boolean"
           },
           "channel_account_id": {
@@ -1294,6 +1340,10 @@
             "title": "Allow Email",
             "type": "boolean"
           },
+          "allow_notes_read": {
+            "title": "Allow Notes Read",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1352,7 +1402,8 @@
           "last_used_at",
           "revoked_at",
           "allow_email",
-          "allow_contact_edit"
+          "allow_contact_edit",
+          "allow_notes_read"
         ],
         "title": "AgentTokenOut",
         "type": "object"
@@ -29630,6 +29681,85 @@
         ]
       }
     },
+    "/api/v1/crm-agent/deals/{deal_id}/notes": {
+      "get": {
+        "operationId": "crm_agent_notes_of_deal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentNoteOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Deal Notes",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
     "/api/v1/crm-agent/emails/{email_id}": {
       "get": {
         "operationId": "crm_agent_emails_get",
@@ -29663,6 +29793,75 @@
           }
         ],
         "summary": "Get Email",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/notes": {
+      "get": {
+        "operationId": "crm_agent_notes_of_pipeline",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentNoteOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Pipeline Notes",
         "tags": [
           "crm-agent"
         ]

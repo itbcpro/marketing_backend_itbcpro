@@ -1918,6 +1918,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm-agent/deals/{deal_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deal Notes */
+        get: operations["crm_agent_notes_of_deal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm-agent/emails/{email_id}": {
         parameters: {
             query?: never;
@@ -1927,6 +1944,23 @@ export interface paths {
         };
         /** Get Email */
         get: operations["crm_agent_emails_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm-agent/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pipeline Notes */
+        get: operations["crm_agent_notes_of_pipeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9153,6 +9187,28 @@ export interface components {
              */
             stage_id: string;
         };
+        /** AgentNoteOut */
+        AgentNoteOut: {
+            /** Author Name */
+            author_name: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Deal Id
+             * Format: uuid
+             */
+            deal_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** AgentOut */
         AgentOut: {
             /** Enabled */
@@ -9181,6 +9237,8 @@ export interface components {
             can_edit_contacts: boolean;
             /** Can Propose Email */
             can_propose_email: boolean;
+            /** Can Read Notes */
+            can_read_notes: boolean;
             /** Editable Fields */
             editable_fields: string[];
             /**
@@ -9223,6 +9281,11 @@ export interface components {
              * @default false
              */
             allow_email: boolean;
+            /**
+             * Allow Notes Read
+             * @default false
+             */
+            allow_notes_read: boolean;
             /** Channel Account Id */
             channel_account_id?: string | null;
             /** Expires In Days */
@@ -9243,6 +9306,8 @@ export interface components {
             allow_contact_edit: boolean;
             /** Allow Email */
             allow_email: boolean;
+            /** Allow Notes Read */
+            allow_notes_read: boolean;
             /**
              * Created At
              * Format: date-time
@@ -21279,6 +21344,32 @@ export interface operations {
             };
         };
     };
+    crm_agent_notes_of_deal: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentNoteOut"][];
+                };
+            };
+        };
+    };
     crm_agent_emails_get: {
         parameters: {
             query?: never;
@@ -21297,6 +21388,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentEmailOut"];
+                };
+            };
+        };
+    };
+    crm_agent_notes_of_pipeline: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentNoteOut"][];
                 };
             };
         };

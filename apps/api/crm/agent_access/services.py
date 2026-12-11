@@ -61,6 +61,7 @@ def create_token(
     signature_id: uuid.UUID | None = None,
     channel_account_id: uuid.UUID | None = None,
     allow_contact_edit: bool = False,
+    allow_notes_read: bool = False,
 ) -> tuple[AgentToken, str]:
     """Create a token and return it with the plaintext value, which is shown only once."""
     days = settings.CRM_AGENT_TOKEN_DEFAULT_DAYS if expires_in_days is None else expires_in_days
@@ -86,6 +87,7 @@ def create_token(
             signature_id=signature_id if allow_email else None,
             channel_account_id=channel_account_id if allow_email else None,
             allow_contact_edit=allow_contact_edit,
+            allow_notes_read=allow_notes_read,
         )
         audit.record_event(
             action="crm.agent.token_created",
@@ -99,6 +101,7 @@ def create_token(
                 "days": days,
                 "allow_email": allow_email,
                 "allow_contact_edit": allow_contact_edit,
+                "allow_notes_read": allow_notes_read,
             },
         )
     return token, f"{TOKEN_PREFIX}_{workspace_id.hex}_{secret}"

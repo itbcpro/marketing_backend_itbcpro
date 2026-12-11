@@ -25,6 +25,7 @@ class AgentTokenIn(Schema):
     signature_id: uuid.UUID | None = None
     channel_account_id: uuid.UUID | None = None
     allow_contact_edit: bool = False
+    allow_notes_read: bool = False
 
 
 class AgentTokenOut(Schema):
@@ -37,6 +38,7 @@ class AgentTokenOut(Schema):
     revoked_at: datetime | None
     allow_email: bool
     allow_contact_edit: bool
+    allow_notes_read: bool
 
 
 class AgentTokenCreatedOut(Schema):

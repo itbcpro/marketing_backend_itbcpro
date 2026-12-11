@@ -38,6 +38,12 @@ A customer wants an external AI to read and edit the deals of one pipeline, and 
 - Accepted: contact data reaches the external AI, the change shows on every deal of that contact, and
   consent recorded on the contact stays after its email is replaced.
 
+## Reading notes
+- Off by default per token. Read only: notes about a deal of the token's pipeline, oldest first, with
+  `since` and paging, on one deal or the whole pipeline. A contact's own notes stay out.
+- Accepted: notes hold private team text and the old values replaced by contact corrections, all of it
+  reaches the external AI, and text in a note can be an attempt to instruct it. It cannot approve mail.
+
 ## Implied consent from a published address
 A contact with no consent answer and a web page in `CRM_AGENT_CONSENT_URL_FIELD` may be proposed an
 email where the law profile allows `published_address` (Canada, 6 months). Nothing is recorded until a
