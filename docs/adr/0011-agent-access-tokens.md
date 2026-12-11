@@ -40,7 +40,7 @@ A customer wants an external AI to read and edit the deals of one pipeline, and 
 
 ## Reading notes
 - Off by default per token. Read only: notes about a deal of the token's pipeline, oldest first, with
-  `since` and paging, on one deal or the whole pipeline. A contact's own notes stay out.
+  `since` and paging, on one deal or the whole pipeline. The notes on the contact of such a deal are included.
 - Accepted: notes hold private team text and the old values replaced by contact corrections, all of it
   reaches the external AI, and text in a note can be an attempt to instruct it. It cannot approve mail.
 

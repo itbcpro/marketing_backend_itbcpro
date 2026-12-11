@@ -94,13 +94,19 @@ def add_note(
 def deal_notes(
     workspace_id: uuid.UUID,
     deal_ids: Any,
+    contact_ids: Any,
     *,
     since: datetime | None = None,
     limit: int,
     offset: int = 0,
 ) -> list[Note]:
-    """Notes written about the given deals, oldest first, so a reader can follow ``since``."""
-    rows = Note.objects.for_workspace(workspace_id).filter(opportunity_id__in=deal_ids)
+    """Notes about the given deals, and the notes of their contacts that belong to no deal.
+
+    Oldest first, so a reader can follow ``since``.
+    """
+    rows = Note.objects.for_workspace(workspace_id).filter(
+        Q(opportunity_id__in=deal_ids) | Q(opportunity_id__isnull=True, contact_id__in=contact_ids)
+    )
     if since is not None:
         rows = rows.filter(created_at__gt=since)
     return list(rows.order_by("created_at", "pk")[offset : offset + limit])

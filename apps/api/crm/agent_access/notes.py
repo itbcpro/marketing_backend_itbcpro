@@ -1,7 +1,8 @@
 """Notes about the deals of a token's pipeline, read only (ADR 0011).
 
-Only notes written about a deal of that pipeline. A contact's own notes, which belong to no
-deal, stay out.
+Notes written about a deal of that pipeline, and the notes on the contact of such a deal. A
+contact's note is reported against the deal asked for, or for the whole pipeline against the
+contact's newest deal there.
 """
 
 from __future__ import annotations
@@ -25,14 +26,16 @@ def _allowed(token: AgentToken) -> None:
         raise PermissionDeniedError()
 
 
-def _named(token: AgentToken, rows: list[Any]) -> list[dict[str, Any]]:
+def _named(
+    token: AgentToken, rows: list[Any], deal_of_contact: dict[uuid.UUID, uuid.UUID]
+) -> list[dict[str, Any]]:
     ids = {n.author_id for n in rows if n.author_id}
     people = Membership.objects.filter(workspace_id=token.workspace_id, user_id__in=ids)
     names = {m.user_id: m.user.full_name for m in people.select_related("user")}
     return [
         {
             "id": n.pk,
-            "deal_id": n.opportunity_id,
+            "deal_id": n.opportunity_id or deal_of_contact[n.contact_id],
             "created_at": n.created_at,
             "author_name": names.get(n.author_id, NO_AUTHOR),
             "body": n.body,
@@ -49,23 +52,26 @@ def of_deal(
     rows = activity.deal_notes(
         token.workspace_id,
         [deal.pk],
+        [deal.contact_id],
         since=since,
         limit=max(1, min(limit, MAX_PAGE)),
         offset=max(0, offset),
     )
-    return _named(token, rows)
+    return _named(token, rows, {deal.contact_id: deal.pk})
 
 
 def of_pipeline(
     token: AgentToken, *, since: datetime | None, limit: int, offset: int
 ) -> list[dict[str, Any]]:
     _allowed(token)
-    deals = services.deals_of(token, stage_id=None, status=None).values("pk")
+    deals = services.deals_of(token, stage_id=None, status=None)
+    newest = {c: pk for pk, c in deals.order_by("created_at").values_list("pk", "contact_id")}
     rows = activity.deal_notes(
         token.workspace_id,
-        deals,
+        deals.values("pk"),
+        list(newest),
         since=since,
         limit=max(1, min(limit, MAX_PAGE)),
         offset=max(0, offset),
     )
-    return _named(token, rows)
+    return _named(token, rows, newest)

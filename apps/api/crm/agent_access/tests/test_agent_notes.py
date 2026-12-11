@@ -60,13 +60,28 @@ def test_since_and_the_pipeline_wide_list(workspace, setup):
     assert len(read(setup, "/notes?limit=1").json()) == 1
 
 
-def test_other_pipelines_and_contact_notes_stay_out(workspace, setup):
+def test_notes_on_the_contact_come_with_the_deal(workspace, owner, setup):
+    activity.add_note(
+        workspace_id=workspace.pk,
+        actor=Actor.human(owner.pk),
+        contact_id=setup["deal"].contact_id,
+        body="written on the contact page",
+    )
+    deal_id = str(setup["deal"].pk)
+    for path in (f"/deals/{deal_id}/notes", "/notes"):
+        rows = read(setup, path).json()
+        assert [(r["body"], r["deal_id"], r["author_name"]) for r in rows] == [
+            ("written on the contact page", deal_id, owner.full_name)
+        ]
+
+
+def test_other_pipelines_stay_out(workspace, setup):
     note(workspace, setup["other"], "private")
     activity.add_note(
         workspace_id=workspace.pk,
         actor=SYSTEM,
-        contact_id=setup["deal"].contact_id,
-        body="about the person only",
+        contact_id=setup["other"].contact_id,
+        body="their contact",
     )
     assert read(setup, "/notes").json() == []
     assert read(setup, f"/deals/{setup['other'].pk}/notes").status_code == 404
