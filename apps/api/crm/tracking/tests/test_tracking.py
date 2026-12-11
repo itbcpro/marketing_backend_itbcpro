@@ -211,3 +211,11 @@ def test_erasing_a_person_removes_what_was_recorded_about_their_reading(workspac
     contacts.erase_contact(workspace_id=workspace.pk, actor=SYSTEM, contact_id=person.pk)
     dispatch_batch()
     assert EmailEvent.objects.count() == 0
+
+
+def test_paragraphs_survive_mail_programs_that_ignore_white_space():
+    page = tracking.as_page("Hi Mary,\r\n\r\nOne <b>\nTwo https://a.test.\n\n\nBye\n")
+    assert page.count("<p ") == 3
+    assert "One &lt;b&gt;<br>Two " in page
+    assert '<a href="https://a.test">https://a.test</a>.</p>' in page
+    assert "\n" not in page and "pre-wrap" not in page

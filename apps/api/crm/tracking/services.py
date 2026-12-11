@@ -22,6 +22,7 @@ CLICK_PATH = "/api/v1/crm-public/t/c"
 LINK = re.compile(r"https?://[^\s<>\"']+")
 TRAILING = ".,;:!?)"
 SKIP_MARKERS = ("/unsubscribe/",)  # the way out is never wrapped
+BLANK_LINES = re.compile(r"\n[ \t]*(?:\n[ \t]*)+")
 URL_LIMIT = 500
 SECONDS_PER_DAY = 86_400
 OPTION_OPENS = "track_opens"
@@ -65,8 +66,16 @@ def _as_html(text: str) -> str:
 
 
 def as_page(text: str) -> str:
-    """Plain text as HTML: escaped, links clickable, line breaks kept."""
-    return f'<div style="white-space:pre-wrap">{_as_html(text)}</div>'
+    """Plain text as HTML: escaped, links clickable, line breaks kept.
+
+    Real paragraphs and breaks, because Outlook ignores ``white-space`` and would run the
+    whole message together.
+    """
+    written = _as_html(text.replace("\r\n", "\n").strip())
+    return "".join(
+        f'<p style="margin:0 0 1em">{block.replace(chr(10), "<br>")}</p>'
+        for block in BLANK_LINES.split(written)
+    )
 
 
 def decorate(

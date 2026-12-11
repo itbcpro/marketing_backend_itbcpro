@@ -4,12 +4,13 @@ import base64
 import json
 import smtplib
 from datetime import timedelta
-from email import message_from_bytes
+from email import message_from_bytes, policy
 from email.message import EmailMessage
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
+from django.core.mail import EmailMultiAlternatives
 from django.db import connection
 from django.test import Client
 from django.utils import timezone
@@ -20,7 +21,7 @@ from core.errors import ConflictError, ValidationFailedError
 from crm.consent import services as consent
 from crm.contacts import services as contacts
 from crm.inbox.models import Message
-from crm.mailboxes import http, oauth, services, smtp
+from crm.mailboxes import http, oauth, providers, services, smtp
 from crm.mailboxes.models import AuthRequest, Mailbox, MailboxStatus
 from crm.mailboxes.sealing import open_credentials
 from crm.sending import gateway
@@ -400,6 +401,21 @@ def test_gmail_and_graph_send_raw_mime(workspace, owner, person, provider):
             owner=None
         )  # next loop picks a new owner
         Mailbox.objects.for_workspace(workspace.pk).exclude(provider=name).delete()
+
+
+def test_long_lines_reach_graph_as_base64_not_quoted_printable(workspace, owner, provider):
+    _, grant = sign_in(workspace, owner, provider_name="microsoft")
+    mailbox = services.connect_oauth(grant=grant, actor=SYSTEM)
+    text = "Thanks for taking the call, Ren\u00e9. " * 60 + "\nT (416) 827-5414"
+    page = f"<p>{text}</p><div style='color:red'>\u00a0unsubscribe</div>"
+    mail = EmailMultiAlternatives("Hi", text, "ann@corp.test", ["bob@example.com"])
+    mail.attach_alternative(page, "text/html")
+    providers.send(mailbox, mail.message())
+    sent = next(c for c in provider.calls if str(c.url).endswith("/sendMail"))
+    parsed = message_from_bytes(base64.b64decode(sent.content), policy=policy.default)
+    parts = [p for p in parsed.walk() if p.get_content_maintype() == "text"]
+    assert [p["Content-Transfer-Encoding"] for p in parts] == ["base64", "base64"]
+    assert parts[0].get_content().strip() == text and parts[1].get_content().strip() == page
 
 
 def test_reconnecting_a_disconnected_mailbox_keeps_the_secret_readable(workspace, owner, provider):

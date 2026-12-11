@@ -57,11 +57,27 @@ def _authorised(mailbox: Mailbox) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _as_base64(message: MimeMessage) -> None:
+    """Re-encode every text part as base64. Graph does not decode quoted-printable text and
+    shows its ``=`` line breaks and ``=A0`` codes to the reader (Django uses it for long lines)."""
+    for part in message.walk():
+        if part.get_content_maintype() != "text":
+            continue
+        data = part.get_payload(decode=True)
+        if not isinstance(data, bytes):
+            continue
+        del part["Content-Transfer-Encoding"]
+        MimeMessage.set_payload(part, base64.encodebytes(data).decode("ascii"))
+        part["Content-Transfer-Encoding"] = "base64"
+
+
 def send(mailbox: Mailbox, message: MimeMessage) -> None:
     """Send one ready MIME message from the mailbox."""
     if mailbox.provider == Provider.SMTP:
         _send_smtp(mailbox, message)
         return
+    if mailbox.provider == Provider.MICROSOFT:
+        _as_base64(message)
     raw = message.as_bytes()
     headers = _authorised(mailbox)
     try:
