@@ -219,7 +219,20 @@ def get_deal(token: AgentToken, deal_id: uuid.UUID) -> Any:
     return deal
 
 
+def team_of(token: AgentToken) -> list[Any]:
+    """The people a deal may be assigned to."""
+    rows = Membership.objects.filter(workspace_id=token.workspace_id).select_related("user")
+    return sorted(rows, key=lambda m: (m.user.full_name or "").lower())
+
+
 def update_deal(token: AgentToken, deal_id: uuid.UUID, changes: dict[str, Any]) -> Any:
+    changes = dict(changes)
+    assign = "assigned_to" in changes
+    assignee = changes.pop("assigned_to", None)
+    if assign and assignee is None:
+        raise ValidationFailedError(
+            "a deal cannot be unassigned", errors={"assigned_to": "cannot_clear"}
+        )
     refused = set(changes) - set(settings.CRM_AGENT_EDITABLE_FIELDS)
     if refused:
         raise ValidationFailedError(
@@ -229,8 +242,16 @@ def update_deal(token: AgentToken, deal_id: uuid.UUID, changes: dict[str, Any]) 
         reserve_write(token)
         deal = get_deal(token, deal_id)
         before = {key: _plain(getattr(deal, key)) for key in changes}
-        deal = pipelines.update_opportunity(token.workspace_id, actor_of(token), deal, **changes)
-        after = {key: _plain(getattr(deal, key)) for key in changes}
+        if changes:
+            deal = pipelines.update_opportunity(
+                token.workspace_id, actor_of(token), deal, **changes
+            )
+        if assign:
+            before["assigned_to"] = _plain(deal.assigned_to_id)
+            deal = pipelines.assign_opportunity(token.workspace_id, actor_of(token), deal, assignee)
+        after = {key: _plain(getattr(deal, key)) for key in before if key != "assigned_to"}
+        if assign:
+            after["assigned_to"] = _plain(deal.assigned_to_id)
         if before != after:
             _record(token, UPDATED, deal.pk, before, after)
     return deal
@@ -288,4 +309,6 @@ def _record(
 
 
 def _plain(value: Any) -> Any:
+    if isinstance(value, uuid.UUID):
+        return str(value)
     return value.isoformat() if isinstance(value, date) else value

@@ -1,6 +1,7 @@
 """The agent token reads and edits one pipeline, and can do nothing else."""
 
 import json
+import uuid
 from datetime import timedelta
 from typing import Any
 
@@ -68,7 +69,7 @@ def test_reads_only_its_own_pipeline_without_contact_data(setup: dict[str, Any])
     assert agent(setup, "get", "/pipeline").json()["name"] == "Sales"
     rows = agent(setup, "get", "/deals").json()
     assert [r["name"] for r in rows] == ["Sales deal"]
-    assert not {"contact_id", "contact_name", "assigned_to", "custom"} & set(rows[0])
+    assert not {"contact_id", "contact_name", "custom"} & set(rows[0])
     assert agent(setup, "get", f"/deals/{setup['other_deal'].pk}").status_code == 404
 
 
@@ -80,6 +81,26 @@ def test_edits_allowed_fields_and_audits_before_and_after(setup: dict[str, Any])
     assert event.actor_type == "agent"
     assert event.before == {"priority": "normal", "tags": [], "expected_close_date": None}
     assert event.after == body
+
+
+def test_assigns_a_deal_to_a_team_member(setup: dict[str, Any], owner: Any) -> None:
+    team = call(setup["secret"], "get", "/crm-agent/team").json()
+    assert [p["id"] for p in team] == [str(owner.pk)]
+    deal = setup["deal"]
+    body = {"assigned_to": str(owner.pk), "tags": ["x"]}
+    done = call(setup["secret"], "patch", f"/crm-agent/deals/{deal.pk}", body)
+    assert done.status_code == 200, done.content
+    assert done.json()["assigned_to"] == str(owner.pk)
+    deal.refresh_from_db()
+    assert deal.assigned_to_id == owner.pk
+
+
+def test_assignment_needs_a_member_and_cannot_be_cleared(setup: dict[str, Any]) -> None:
+    path = f"/crm-agent/deals/{setup['deal'].pk}"
+    stranger = call(setup["secret"], "patch", path, {"assigned_to": str(uuid.uuid4())})
+    assert stranger.status_code == 422
+    cleared = call(setup["secret"], "patch", path, {"assigned_to": None})
+    assert cleared.status_code == 422
 
 
 def test_other_fields_are_refused(setup: dict[str, Any], settings: Any) -> None:

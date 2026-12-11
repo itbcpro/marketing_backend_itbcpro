@@ -882,6 +882,18 @@
       "AgentDealOut": {
         "description": "No contact, owner, source or custom fields: the agent gets only what it needs.",
         "properties": {
+          "assigned_to": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -961,6 +973,18 @@
       "AgentDealPatch": {
         "additionalProperties": false,
         "properties": {
+          "assigned_to": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
           "expected_close_date": {
             "anyOf": [
               {
@@ -1168,6 +1192,25 @@
           "max_cost_micros"
         ],
         "title": "AgentOut",
+        "type": "object"
+      },
+      "AgentPersonOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AgentPersonOut",
         "type": "object"
       },
       "AgentPipelineOut": {
@@ -29889,6 +29932,38 @@
           }
         ],
         "summary": "Pipeline",
+        "tags": [
+          "crm-agent"
+        ]
+      }
+    },
+    "/api/v1/crm-agent/team": {
+      "get": {
+        "description": "The people a deal can be assigned to.",
+        "operationId": "crm_agent_team",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentPersonOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AgentAuth": []
+          }
+        ],
+        "summary": "Team",
         "tags": [
           "crm-agent"
         ]

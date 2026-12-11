@@ -10,7 +10,7 @@ from django.conf import settings
 from django.http import HttpRequest
 from ninja import Router, Schema, Status
 from ninja.security import HttpBearer
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
 from crm.agent_access import contact_edits, emails, notes, services
 from crm.agent_access.models import AgentToken
@@ -56,6 +56,12 @@ class AgentDealOut(Schema):
     currency: str
     last_stage_change_at: datetime
     created_at: datetime
+    assigned_to: uuid.UUID | None = Field(default=None, validation_alias="assigned_to_id")
+
+
+class AgentPersonOut(Schema):
+    id: uuid.UUID
+    name: str
 
 
 class AgentDealPatch(Schema):
@@ -64,6 +70,7 @@ class AgentDealPatch(Schema):
     priority: str | None = None
     tags: list[str] | None = None
     expected_close_date: date | None = None
+    assigned_to: uuid.UUID | None = None
 
 
 class AgentMoveIn(Schema):
@@ -161,6 +168,15 @@ def pipeline(request: HttpRequest) -> AgentPipelineOut:
         can_edit_contacts=_token(request).allow_contact_edit,
         can_read_notes=_token(request).allow_notes_read,
     )
+
+
+@router.get("/team", response=list[AgentPersonOut], operation_id="crm_agent_team")
+def team(request: HttpRequest) -> list[AgentPersonOut]:
+    """The people a deal can be assigned to."""
+    return [
+        AgentPersonOut(id=m.user_id, name=m.user.full_name or m.user.email)
+        for m in services.team_of(_token(request))
+    ]
 
 
 @router.get("/deals", response=list[AgentDealOut], operation_id="crm_agent_deals_list")
